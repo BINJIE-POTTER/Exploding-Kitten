@@ -42,7 +42,7 @@ export function Guide({ close }: { close: () => void }) {
             </p>
             <h4 className="section-line">打断对手</h4>
             <p>
-              单牌和组合都可在五秒内否决。否决也能被反制。摸牌、炸弹、拆解和放回无法阻止。未回应视为放行。
+              有否决牌时，你有五秒选择否决或放行，也能反制对方的否决。没有否决牌就自动放行。摸牌、炸弹、拆解和放回无法阻止。
             </p>
             <h4 className="section-line">指尖选牌</h4>
             <p>

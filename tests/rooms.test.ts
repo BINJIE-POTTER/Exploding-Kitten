@@ -142,7 +142,6 @@ test('simultaneous ready is safe, replay after cancellation is ignored, no doubl
   send(first, play, t, rev)
   assert.equal(first.last()?.type, 'error')
   assert.deepEqual(second.room.game?.pile, ['vision'])
-  send(second, { type: 'move', move: { type: 'pass' } })
   assert.equal(first.room.game?.vision?.length, 3)
   assert.equal('vision' in second.room.game!, false)
   send(first, { type: 'move', move: { type: 'seen' } })
@@ -154,10 +153,29 @@ test('simultaneous ready is safe, replay after cancellation is ignored, no doubl
   assert.equal(first.room.game!.pile.length, 0)
 })
 
-test('socket replacement, freeze and resume preserve the original response time', () => {
-  const { hub, t, start, send, resume } = setup()
+test('forced passes publish one settled state, no reply timer or extra acknowledgement', () => {
+  const { hub, t, start, send } = setup()
   const { first, second } = start()
+  const revision = first.room.revision
   send(first, { type: 'move', move: { type: 'play', cards: ['vision'] } })
+  for (const player of [first, second]) {
+    assert.equal(player.room.revision, revision + 1)
+    assert.equal(player.room.replyBy, null)
+    assert.equal(player.room.game!.phase.kind, 'vision')
+    const m = player.last()
+    assert.ok(m?.type === 'state')
+    assert.equal(m.cue?.kind, 'effect')
+    assert.equal(m.ack !== undefined, player === first)
+  }
+  assert.equal('vision' in second.room.game!, false)
+  hub.tick(t + REPLY_MS + 1)
+  assert.equal(second.room.revision, revision + 1)
+})
+
+test('socket replacement, freeze and resume preserve the original response time', () => {
+  const { hub, t, start, send, resume } = setup(fixed('veto', 4))
+  const { first, second } = start()
+  send(first, { type: 'move', move: { type: 'play', cards: ['veto', 'veto', 'veto'] } })
   const reloaded = resume(second, t + 300)
   assert.equal(second.closed, true)
   assert.equal(reloaded.room.replyBy, t + REPLY_MS)
@@ -175,7 +193,7 @@ test('socket replacement, freeze and resume preserve the original response time'
   hub.tick(t + REPLY_MS + 9999)
   assert.equal(back.room.game?.phase.kind, 'reply')
   hub.tick(t + REPLY_MS + 10000)
-  assert.equal(back.room.game?.phase.kind, 'vision')
+  assert.equal(back.room.game?.phase.kind, 'name')
   assert.equal(back.room.game?.vision, undefined)
 })
 

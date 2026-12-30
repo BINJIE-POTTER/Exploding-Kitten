@@ -93,6 +93,21 @@ function endTurn(g: Match) {
   g.phase = { kind: 'turn' }
 }
 
+// A response window only exists if the next player has a choice. Resolve
+// forced passes in this same move, including the end of a counter-veto chain.
+function offerReply(g: Match, reply: Reply, random: Random): Cue {
+  const by = other(reply.responder)
+  if (g.hands[reply.responder].includes('veto')) {
+    g.phase = reply
+    return reply.vetoes
+      ? { kind: 'veto', by }
+      : { kind: 'play', by, cards: reply.cards, action: reply.action }
+  }
+  const cue = resolve(g, reply, random)
+  if (cue.kind === 'effect') cue.played = reply.vetoes ? ['veto'] : reply.cards
+  return cue
+}
+
 function resolve(g: Match, reply: Reply, random: Random): Cue {
   const by = g.turn
   const action = reply.action
@@ -168,16 +183,18 @@ export function advance(
       requireRule(effect && contains(hand, m.cards), '牌型、数量或目标不符合规则')
       for (const card of m.cards) hand.splice(hand.indexOf(card), 1)
       g.pile.push(...m.cards)
-      g.phase = { kind: 'reply', action: effect, cards: m.cards, responder: other(by), vetoes: 0 }
-      return { kind: 'play', by, action: effect, cards: m.cards }
+      return offerReply(
+        g,
+        { kind: 'reply', action: effect, cards: m.cards, responder: other(by), vetoes: 0 },
+        random,
+      )
     }
     case 'reply': {
       if (m.type === 'pass') return resolve(g, phase, random)
       requireRule(m.type === 'veto' && hand.includes('veto'), '请否决或放行')
       hand.splice(hand.indexOf('veto'), 1)
       g.pile.push('veto')
-      g.phase = { ...phase, responder: other(by), vetoes: phase.vetoes + 1 }
-      return { kind: 'veto', by }
+      return offerReply(g, { ...phase, responder: other(by), vetoes: phase.vetoes + 1 }, random)
     }
     case 'vision':
       requireRule(m.type === 'seen', '请先收好预知的牌')

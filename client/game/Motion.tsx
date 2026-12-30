@@ -306,12 +306,22 @@ export function Motion({ cue, mine }: { cue: Cue; mine: boolean }) {
     default:
       break
   }
-  if (!effect) return null
+  // Instant resolutions skip the reply overlay. Show the opponent's
+  // actual play on its way to the pile while the effect starts.
+  const played = cue.kind === 'effect' && !mine && cue.played?.[0] !== 'skip' && cue.played
+  if (!effect && !played) return null
   return (
     <div
       className={'motion ' + (mine ? 'toward-rival' : 'toward-me') + ' fx-' + cue.kind}
       aria-hidden="true"
     >
+      {played && (
+        <div className="quick-play">
+          {played.map((card, i) => (
+            <CardImage key={i} id={card} />
+          ))}
+        </div>
+      )}
       {effect}
     </div>
   )

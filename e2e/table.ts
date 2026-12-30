@@ -29,6 +29,7 @@ export function deck(hand: number, pieces: Partial<Config['counts']> = {}): Conf
 export class Phone {
   room?: RoomView
   cue?: Cue
+  replies = 0
   constructor(
     readonly page: Page,
     errors: string[],
@@ -39,6 +40,7 @@ export class Phone {
       socket.on('framereceived', ({ payload }) => {
         const m: ServerMessage = JSON.parse(payload.toString())
         if (m.type === 'welcome' || m.type === 'state') {
+          if (m.room.game?.phase.kind === 'reply') this.replies++
           this.room = m.room
           this.cue = m.type === 'state' ? m.cue : undefined
         }

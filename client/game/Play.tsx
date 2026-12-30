@@ -130,7 +130,6 @@ export function Play({ game, room, cue, blocked, offset, guide }: Props) {
   const rack = useMemo(() => stacks(game, mode, room.config, page), [game, mode, room.config, page])
   const effect = effectOf(picked, rivalSize)
   const canDraw = active && !picked.length && !locked
-  const hasVeto = hand.includes('veto')
   const result = rack.find((s) => s.index === target)
   const marks = tableMarks(width || innerWidth, height || innerHeight)
   const style = {
@@ -252,16 +251,10 @@ export function Play({ game, room, cue, blocked, offset, guide }: Props) {
     if (responding)
       return (
         <>
-          {hasVeto && (
-            <Action disabled={locked} onClick={() => send({ type: 'veto' })}>
-              {phase.kind === 'reply' && phase.vetoes ? '反否决' : '否决'}
-            </Action>
-          )}
-          <Action
-            tone={hasVeto ? 'ink' : 'gold'}
-            disabled={locked}
-            onClick={() => send({ type: 'pass' })}
-          >
+          <Action disabled={locked} onClick={() => send({ type: 'veto' })}>
+            {phase.kind === 'reply' && phase.vetoes ? '反否决' : '否决'}
+          </Action>
+          <Action tone="ink" disabled={locked} onClick={() => send({ type: 'pass' })}>
             放行
           </Action>
         </>

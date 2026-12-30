@@ -49,7 +49,7 @@ export type Cue = { by: Seat } & (
   | { kind: 'start' | 'veto' | 'cancel' | 'danger' | 'defuse' | 'placed' | 'explosion' | 'seen' }
   | { kind: 'draw'; card?: InHand }
   | { kind: 'play'; cards: InHand[]; action: Effect }
-  | { kind: 'effect'; action: Effect }
+  | { kind: 'effect'; action: Effect; played?: InHand[] }
   | { kind: 'taken'; how: 'name' | 'blind' | 'recover'; card: InHand; miss: boolean }
 )
 

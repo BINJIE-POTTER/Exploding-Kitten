@@ -33,8 +33,8 @@ function doMove(g: Match, m: Move, seat: Seat = actor(g)) {
   return advance(g, seat, m, defaultConfig, seed(5))
 }
 function play(g: Match, ...cards: InHand[]) {
-  doMove(g, { type: 'play', cards })
-  return doMove(g, { type: 'pass' })
+  const cue = doMove(g, { type: 'play', cards })
+  return g.phase.kind === 'reply' ? doMove(g, { type: 'pass' }) : cue
 }
 function reject(g: Match, m: Move, seat?: Seat) {
   const copy = structuredClone(g)
@@ -159,6 +159,37 @@ test('illegal moves are atomic, and opponent cannot see private vision or draw c
   play(match(['shuffle'], []), 'shuffle')
 })
 
+test('only real veto choices open a reply window, including when countering', () => {
+  const g = match(['attack'], ['skip'])
+  assert.deepEqual(doMove(g, { type: 'play', cards: ['attack'] }), {
+    kind: 'effect',
+    by: 0,
+    action: 'attack',
+    played: ['attack'],
+  })
+  assert.deepEqual(g.phase, { kind: 'turn' })
+  assert.equal(g.turn, 1)
+  assert.equal(g.owed, 2)
+  reject(g, { type: 'pass' })
+  assert.equal(doMove(g, { type: 'play', cards: ['skip'] })?.kind, 'effect')
+  assert.equal(g.owed, 1)
+  assert.equal(g.turn, 1)
+
+  const h = match(['attack', 'veto'], ['veto'])
+  assert.equal(doMove(h, { type: 'play', cards: ['attack'] })?.kind, 'play')
+  assert.equal(doMove(h, { type: 'veto' })?.kind, 'veto')
+  assert.equal(actor(h), 0)
+  assert.deepEqual(doMove(h, { type: 'veto' }), {
+    kind: 'effect',
+    by: 0,
+    action: 'attack',
+    played: ['veto'],
+  })
+  assert.deepEqual(h.phase, { kind: 'turn' })
+  assert.equal(h.owed, 2)
+  assert.deepEqual(h.pile, ['attack', 'veto', 'veto'])
+})
+
 test('all legal attack debt transitions and cancellation preserve remaining turns', () => {
   const g = match(['attack', 'skip', 'skip', 'skip'], ['attack', 'skip', 'veto'])
   play(g, 'attack')
@@ -168,8 +199,7 @@ test('all legal attack debt transitions and cancellation preserve remaining turn
   play(g, 'attack')
   assert.deepEqual([g.turn, g.owed], [0, 3])
   doMove(g, { type: 'play', cards: ['skip'] })
-  doMove(g, { type: 'veto' })
-  doMove(g, { type: 'pass' })
+  assert.equal(doMove(g, { type: 'veto' })?.kind, 'cancel')
   assert.deepEqual([g.turn, g.owed], [0, 3])
   assert.deepEqual(g.pile, ['attack', 'skip', 'attack', 'skip', 'veto'])
   play(g, 'skip')
@@ -191,8 +221,7 @@ test('spending the last target card on a veto never strands blind choice', () =>
   const g = match(['hook', 'veto'], ['veto'])
   doMove(g, { type: 'play', cards: ['hook'] })
   doMove(g, { type: 'veto' })
-  doMove(g, { type: 'veto' })
-  assert.equal(doMove(g, { type: 'pass' })?.kind, 'cancel')
+  assert.equal(doMove(g, { type: 'veto' })?.kind, 'cancel')
   assert.equal(g.phase.kind, 'turn')
   assert.equal(g.turn, 0)
   assert.deepEqual(g.pile, ['hook', 'veto', 'veto'])
@@ -203,7 +232,6 @@ test('negation parity works for combinations, including a named-card miss', () =
   doMove(g, { type: 'play', cards: ['shuffle', 'shuffle', 'shuffle'] })
   doMove(g, { type: 'veto' })
   doMove(g, { type: 'veto' })
-  doMove(g, { type: 'pass' })
   assert.equal(g.phase.kind, 'name')
   reject(g, { type: 'recover', card: 'veto' })
   assert.deepEqual(doMove(g, { type: 'name', card: 'attack' }), {
@@ -271,6 +299,7 @@ test('120 automated duels terminate with no duplicated or lost card', () => {
     let steps = 0
     while (g.phase.kind !== 'over') {
       const who = actor(g)
+      if (g.phase.kind === 'reply') assert.ok(g.hands[who].includes('veto'))
       const move = bots[who].choose(project(g, who))
       const cue = advance(g, who, move, defaultConfig, rng)
       for (const seat of [who, other(who)]) bots[seat].observe(project(g, seat), publicCue(cue, seat))

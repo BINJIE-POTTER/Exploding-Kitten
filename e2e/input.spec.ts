@@ -15,7 +15,6 @@ test('losing and restoring a WebGL context preserves a live turn and both stacks
   await expect(a.locator('.stock img')).toBeVisible()
   await expect(a.locator('.still-fan')).toBeVisible()
   await first.play('skip')
-  await second.pass()
   await phase(a, 'turn')
   await expect(a.locator('.pile img')).toHaveAttribute('src', '/cards/leap.svg')
   await signal.evaluate((ext) => ext!.restoreContext())

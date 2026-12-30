@@ -105,6 +105,7 @@ export function soundFor(cue: Cue) {
       impact(580, 0.09, 0.49, 0.28)
       break
     case 'effect':
+      if (cue.played) rustle(3600, 0.18, 0.45)
       if (cue.action === 'shuffle') {
         for (let i = 0; i < 15; i++) rustle(1900 + Math.random() * 3100, 0.19, 0.38, 0.12 + i * 0.047)
       } else if (cue.action === 'attack') {
