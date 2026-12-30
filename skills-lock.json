@@ -1,0 +1,44 @@
+{
+  "skills": {
+    "game-playtest": {
+      "commit": "e9ae26d8afef9899c8e7cf6b3d50b1755d337cf3",
+      "computedHash": "8a026ade1edc0b1e06a74005b83d4785eb2898547dbe6f866eaf5f7c31e4616a",
+      "ref": "main",
+      "skillPath": "plugins/game-studio/skills/game-playtest/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    },
+    "game-ui-frontend": {
+      "commit": "e9ae26d8afef9899c8e7cf6b3d50b1755d337cf3",
+      "computedHash": "a306c0bb097a45e0e33128f033ce17caf0709b66c9bfe5660c98ceb87f00a5c9",
+      "ref": "main",
+      "skillPath": "plugins/game-studio/skills/game-ui-frontend/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    },
+    "react-three-fiber-game": {
+      "commit": "e9ae26d8afef9899c8e7cf6b3d50b1755d337cf3",
+      "computedHash": "51fc02f9b92a8037e4676ab67d007f0505a09ee6ee449d4d27e5b26b1f28dc2a",
+      "ref": "main",
+      "skillPath": "plugins/game-studio/skills/react-three-fiber-game/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    },
+    "web-game-foundations": {
+      "commit": "e9ae26d8afef9899c8e7cf6b3d50b1755d337cf3",
+      "computedHash": "8fac38faa5c1d15e065e3db94d2121d4aeb20cfc181b75fd996a9a1dbbd81629",
+      "ref": "main",
+      "skillPath": "plugins/game-studio/skills/web-game-foundations/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    },
+    "websocket-engineer": {
+      "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
+      "computedHash": "609bec04340274286a0dcf98ef118139051c1ff3b1514f717ac5421f3437b389",
+      "skillPath": "plugin/skills/websocket-engineer/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

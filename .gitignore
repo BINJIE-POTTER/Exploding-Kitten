@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.cache/
+.vite/
+playwright-report/
+test-results/
+artifacts/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+
+# Installed skill sources are local to this workspace.
+.agents/

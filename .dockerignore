@@ -1,0 +1,12 @@
+node_modules
+dist
+artifacts
+.env
+.env.*
+*.log
+.git
+.agents
+.cache
+test-results
+playwright-report
+.DS_Store

@@ -1,0 +1,47 @@
+{
+  "name": "night-table",
+  "version": "1.0.0",
+  "description": "夜局 · 双人暗牌游戏",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "tsx watch server/main.ts --dev",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build && node scripts/build-server.mjs",
+    "start": "node dist/server.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "test:browser": "playwright test",
+    "render:stills": "node scripts/render-stills.mjs",
+    "format": "prettier --write client shared server tests e2e scripts *.config.ts",
+    "format:check": "prettier --check client shared server tests e2e scripts *.config.ts"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "lucide-react": "0.552.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sirv": "3.0.2",
+    "three": "0.180.0",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.180.0",
+    "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "5.2.0",
+    "esbuild": "0.27.7",
+    "prettier": "3.10.3",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

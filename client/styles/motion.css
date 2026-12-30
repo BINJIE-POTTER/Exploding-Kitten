@@ -1,0 +1,714 @@
+.motion {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 7;
+  isolation: isolate;
+}
+.motion.fx-draw,
+.motion.fx-taken {
+  z-index: 5;
+}
+.motion.toward-rival:is(.fx-draw, .fx-taken)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 25% at 50% var(--table-y), #100916bd 12%, transparent);
+  animation: draw-shade 0.98s ease both;
+}
+@keyframes draw-shade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  24%,
+  73% {
+    opacity: 1;
+  }
+}
+.flight,
+.shuffle-show > img {
+  position: absolute;
+  width: 100px;
+  height: 160px;
+  left: -50px;
+  top: -80px;
+  transform-origin: center;
+  opacity: 0;
+}
+.flight {
+  transform-style: preserve-3d;
+}
+.flight img {
+  inset: 0;
+  position: absolute;
+  backface-visibility: hidden;
+  border-radius: 6%;
+  box-shadow:
+    0 8px 25px #0c040a82,
+    0 0 0 1px #d8b5718c;
+}
+.flight img.back {
+  transform: rotateY(180deg);
+}
+.card-spark {
+  position: absolute;
+  inset: -4px;
+  border-radius: 6%;
+  border: 1px solid var(--accent, #fed984);
+  backface-visibility: hidden;
+  opacity: 0;
+  animation: spark-card 0.48s cubic-bezier(0.2, 0.78, 0.27, 1) 0.24s forwards;
+}
+.draw-mark {
+  position: absolute;
+  width: 250%;
+  top: -10px;
+  left: -75%;
+  color: var(--accent, #ffdf8b);
+  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 1px 7px #160b0b);
+  animation: trace-mark 0.54s 0.225s ease-out both;
+}
+.draw-mark path {
+  stroke-dasharray: 1;
+}
+@keyframes trace-mark {
+  0% {
+    opacity: 0;
+    scale: 0.72;
+    stroke-dashoffset: 1;
+  }
+  45% {
+    opacity: 1;
+    scale: 1;
+    stroke-dashoffset: 0;
+  }
+  72% {
+    opacity: 1;
+    scale: 1.04;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.13;
+    stroke-dashoffset: -1;
+  }
+}
+.spark-defuse {
+  --accent: #b4ffcb;
+}
+.spark-vision,
+.spark-moon {
+  --accent: #8bd5e6;
+}
+.spark-shuffle,
+.spark-mirror {
+  --accent: #93dfcc;
+}
+.spark-skip,
+.spark-bell {
+  --accent: #ffe683;
+}
+.spark-attack,
+.spark-candle {
+  --accent: #f26237;
+}
+.spark-hook,
+.spark-raven {
+  --accent: #d5b0ee;
+}
+.spark-veto {
+  --accent: #f7908a;
+}
+@keyframes spark-card {
+  0% {
+    opacity: 0;
+    scale: 0.96;
+  }
+  42% {
+    opacity: 0.83;
+    box-shadow: 0 0 18px var(--accent, #efb961);
+  }
+  100% {
+    opacity: 0;
+    scale: 1.23;
+  }
+}
+.miss {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max-content;
+  border: 2px solid #a74227;
+  color: #ab321b;
+  background: #f7dab7e8;
+  border-radius: 5px;
+  text-align: center;
+  rotate: -19deg;
+  line-height: 1.4;
+  font: 34px var(--brush);
+  padding: 0 6px;
+  animation: pop-card 0.25s 0.19s backwards;
+}
+.shuffle-show {
+  position: absolute;
+  inset: 0;
+}
+.shuffle-show img {
+  filter: drop-shadow(0 5px 7px #221015a3);
+}
+.vision {
+  top: 37.5%;
+  pointer-events: none;
+  text-align: center;
+}
+.future {
+  display: flex;
+  gap: min(2.2vw, 14px);
+  justify-content: center;
+}
+.foresight {
+  width: min(28vw, 15.8dvh, 159px);
+  aspect-ratio: 5/8;
+  animation: rise-from-stock 0.54s cubic-bezier(0.16, 0.89, 0.38, 1.14) backwards;
+  transform-origin: bottom;
+}
+.foresight:nth-child(2) {
+  translate: 0 -7px;
+}
+.foresight:first-child {
+  rotate: -4deg;
+}
+.foresight:last-child {
+  rotate: 4deg;
+}
+.foresight:only-child {
+  rotate: 0deg;
+}
+.flip {
+  position: relative;
+  transform-style: preserve-3d;
+  height: 100%;
+  width: 100%;
+}
+.local .flip {
+  animation: see 0.57s ease-out backwards;
+}
+.flip img {
+  position: absolute;
+  inset: 0;
+  border-radius: 5%;
+  backface-visibility: hidden;
+  box-shadow:
+    0 0 0 1px #ffc97591,
+    0 8px 28px #08050b;
+}
+.local .reverse {
+  transform: rotateY(180deg);
+}
+.top-of-deck {
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: 0.13em;
+  text-shadow: 0 1px 4px black;
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+  bottom: -35px;
+  animation: appear 0.31s 0.43s backwards;
+}
+.vision.away {
+  top: calc(var(--rival-y) + 1.8dvh);
+}
+.vision.away .foresight {
+  width: min(7.15dvh, 15vw);
+  animation-name: rise-away;
+}
+@keyframes rise-from-stock {
+  from {
+    opacity: 0.05;
+    translate: -14vw 3dvh;
+    scale: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rise-away {
+  from {
+    opacity: 0.05;
+    translate: -4vw 13dvh;
+    scale: 1.1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes see {
+  0%,
+  22% {
+    transform: perspective(650px) rotateY(180deg);
+  }
+  100% {
+    transform: perspective(650px) rotateY(0);
+  }
+}
+.threat {
+  width: var(--view-w);
+  rotate: -5deg;
+  filter: drop-shadow(0 0 24px #f64e2896);
+  animation: pop-card 0.25s ease-out both;
+}
+.threat img {
+  animation: alarm 0.94s ease-in-out infinite;
+}
+.threat i {
+  position: absolute;
+  left: 63%;
+  top: 22%;
+  width: 25%;
+  aspect-ratio: 1;
+  clip-path: polygon(
+    50% 0,
+    60% 34%,
+    91% 17%,
+    70% 46%,
+    100% 60%,
+    63% 64%,
+    76% 100%,
+    49% 74%,
+    22% 100%,
+    32% 64%,
+    0 56%,
+    30% 44%,
+    7% 15%,
+    43% 32%
+  );
+  background: #fff5a4;
+  animation: ember 0.65s infinite alternate;
+}
+@keyframes alarm {
+  0%,
+  100% {
+    scale: 1;
+  }
+  21% {
+    scale: 1.053;
+  }
+  41% {
+    scale: 1.015;
+  }
+  60% {
+    scale: 1.072;
+  }
+}
+@keyframes ember {
+  0% {
+    opacity: 0.6;
+    scale: 0.65;
+    rotate: 0deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1.2;
+    rotate: 50deg;
+  }
+}
+.claws,
+.seal,
+.cut,
+.blast,
+.skip-show {
+  position: absolute;
+  left: 50%;
+  top: var(--table-y);
+  translate: -50% -50%;
+}
+.sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  --speed: 0.48s;
+  --late: 0.11s;
+}
+.sparks i {
+  position: absolute;
+  width: 6px;
+  height: 13px;
+  background: #ffb43e;
+  clip-path: polygon(60% 0, 100% 62%, 0 100%, 32% 50%);
+  animation: debris var(--speed) ease-out calc(var(--late) + var(--delay)) both;
+}
+.sparks i:nth-child(3n) {
+  background: #fff4ba;
+  width: 8px;
+  height: 9px;
+}
+.sparks i:nth-child(4n) {
+  background: #fd6e33;
+}
+@keyframes debris {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx), calc(var(--sy) + 26px)) rotate(var(--r)) scale(0.22);
+  }
+}
+.claws {
+  width: calc(var(--stack-width) * 2.7);
+  height: 26dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14%;
+  rotate: 25deg;
+  filter: drop-shadow(0 0 10px #ec4327af);
+  animation: rip 0.71s cubic-bezier(0.1, 0.64, 0.6, 1) both;
+}
+.toward-me .claws {
+  animation-name: rip-back;
+}
+.claws > i {
+  width: 11%;
+  height: 100%;
+  display: block;
+  clip-path: polygon(43% 0, 98% 9%, 40% 65%, 33% 100%, 7% 93%, 0 51%);
+  background: linear-gradient(90deg, #98151a, #ffc980, #ff4423);
+  transform-origin: top;
+  animation: slash 0.26s ease-out backwards;
+}
+.claws > i:nth-of-type(2) {
+  scale: 1.15;
+  animation-delay: 0.038s;
+}
+.claws > i:nth-of-type(3) {
+  scale: 0.92;
+  animation-delay: 0.076s;
+}
+@keyframes rip {
+  0% {
+    opacity: 0;
+    translate: -50% 37%;
+  }
+  36% {
+    opacity: 1;
+    translate: -50% -63%;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% -98%;
+    scale: 1.21;
+  }
+}
+@keyframes rip-back {
+  0% {
+    opacity: 0;
+    translate: -50% -130%;
+  }
+  36% {
+    opacity: 1;
+    translate: -50% -53%;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% 9%;
+    scale: 1.21;
+  }
+}
+@keyframes slash {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+.skip-show {
+  width: var(--view-w);
+  animation: leap 0.72s cubic-bezier(0.27, 0.71, 0.39, 1) forwards;
+}
+.skip-show::before {
+  content: '';
+  position: absolute;
+  inset: 5% -24%;
+  border: 3px solid #ffd287;
+  border-radius: 50%;
+  animation: shock 0.54s both;
+}
+@keyframes leap {
+  0% {
+    translate: -170% -30%;
+    scale: 0.56;
+    rotate: -30deg;
+    opacity: 0;
+  }
+  38% {
+    translate: -50% -78%;
+    scale: 0.96;
+    rotate: 7deg;
+    opacity: 1;
+  }
+  100% {
+    translate: 70% -40%;
+    scale: 0.58;
+    rotate: 46deg;
+    opacity: 0;
+  }
+}
+.seal {
+  width: var(--view-w);
+  animation: stamp 0.56s ease-out both;
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    scale: 1.53;
+    rotate: 19deg;
+  }
+  31% {
+    opacity: 1;
+    scale: 0.92;
+    rotate: -8deg;
+  }
+  55% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+.cut {
+  width: var(--view-w);
+  aspect-ratio: 5/8;
+  top: 42%;
+}
+.cut .half {
+  position: absolute;
+  inset: 0;
+  animation: split-left 0.52s 0.37s cubic-bezier(0.32, 0.1, 0.76, 1) both;
+}
+.cut .half.left {
+  clip-path: polygon(0 0, 100% 0, 100% 39%, 0 58%);
+}
+.cut .half.right {
+  clip-path: polygon(0 58%, 100% 39%, 100% 100%, 0 100%);
+  animation-name: split-right;
+}
+.cut svg {
+  position: absolute;
+  width: 157%;
+  left: -32%;
+  top: 9%;
+  filter: drop-shadow(0 4px 8px #160a10ab);
+  rotate: -13deg;
+  animation: scissors 0.84s ease both;
+}
+.cut .blade {
+  transform-origin: 80px 64px;
+  animation: snip 0.58s ease both;
+}
+.cut .blade.second {
+  --dir: -1;
+}
+.cut .sparks {
+  --late: 0.29s;
+}
+@keyframes snip {
+  0%,
+  37% {
+    rotate: 0deg;
+  }
+  55%,
+  90% {
+    rotate: calc(-27deg * var(--dir, 1));
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes scissors {
+  0% {
+    opacity: 0;
+    translate: -110% 17%;
+  }
+  32%,
+  61% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 32% -6%;
+  }
+}
+@keyframes split-left {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    translate: -73% -20%;
+    opacity: 0;
+    rotate: -37deg;
+    scale: 0.48;
+  }
+}
+@keyframes split-right {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    translate: 63% 41%;
+    opacity: 0;
+    rotate: 25deg;
+    scale: 0.55;
+  }
+}
+.fx-defuse {
+  background: radial-gradient(ellipse at 50% 42%, #1c121aff 15%, #100d15f9 55%, #11071555);
+  animation: dissolve 0.92s both;
+}
+@keyframes dissolve {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.blast {
+  width: var(--view-w);
+  aspect-ratio: 5/8;
+  isolation: isolate;
+}
+.blast > img {
+  animation: ignite 0.37s ease-in both;
+}
+.blast > i,
+.blast > b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.blast > i {
+  width: 104vmax;
+  background: radial-gradient(#fffbd8 3%, #ffba4d 13%, #ec5220 32%, #831823 49%, transparent 70%);
+  animation: fireball 1.18s 0.17s cubic-bezier(0.13, 0.61, 0.28, 1) both;
+}
+.blast > b {
+  width: 55vmax;
+  border: 2.5dvh solid #ffdf91;
+  filter: blur(3px);
+  animation: shock 0.81s 0.19s both;
+}
+.blast .sparks {
+  --late: 0.27s;
+  --speed: 1.07s;
+  scale: 3.2;
+}
+.blast .sparks i:nth-child(2n) {
+  background: #34171d;
+  width: 10px;
+  height: 14px;
+}
+.fx-explosion:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#4c1c1633, #130b15d9);
+  animation: smoke 1.64s both;
+  z-index: -1;
+}
+@keyframes ignite {
+  0% {
+    scale: 0.5;
+    rotate: -13deg;
+  }
+  72% {
+    scale: 1.13;
+    opacity: 1;
+  }
+  100% {
+    scale: 0.57;
+    opacity: 0;
+  }
+}
+@keyframes fireball {
+  0% {
+    scale: 0.013;
+    opacity: 1;
+  }
+  18% {
+    scale: 0.57;
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.78;
+  }
+  100% {
+    scale: 1.48;
+    opacity: 0;
+  }
+}
+@keyframes shock {
+  0% {
+    opacity: 0.93;
+    scale: 0.1;
+  }
+  100% {
+    opacity: 0;
+    scale: 2.21;
+  }
+}
+@keyframes smoke {
+  0% {
+    opacity: 0;
+  }
+  48% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion:not(.fx-draw, .fx-taken) {
+    display: none;
+  }
+  .card-spark,
+  .draw-mark,
+  .threat i {
+    display: none;
+  }
+  .tile.dealing,
+  .rack.blind .tile,
+  .rack.recover .tile,
+  .rack.name .tile {
+    animation: none;
+  }
+}
+@media (max-height: 480px) {
+  .vision {
+    top: 34%;
+  }
+  .top-of-deck {
+    bottom: -23px;
+    font-size: 11px;
+  }
+}
