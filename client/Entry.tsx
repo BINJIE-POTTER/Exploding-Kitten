@@ -28,20 +28,9 @@ export function Home({
       <div className="home-main">
         <div className="wordmark">
           <h1>
-            <span>夜</span>
-            <span>局</span>
+            <span className="sr-only">夜局</span>
+            <img alt="" src="/title.svg" />
           </h1>
-          <span className="stamp" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 30"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            >
-              <path d="M3 13l1-9 6 4 5-1 5-4 1 11-4 5-6 2-6-4zM7 12l3 1m7-2-3 1M6 25l12-2" />
-            </svg>
-          </span>
         </div>
         <Divider>双人暗牌</Divider>
         <div className="entry-choices">

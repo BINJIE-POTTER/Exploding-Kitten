@@ -8,6 +8,7 @@ import { model } from './models'
 import { Cat } from './Cat'
 import { StillLife, TableCards } from './Cards'
 import { Lighting, Pool } from './Light'
+import { Room } from './Room'
 import { Still } from './Still'
 
 type Props = { mode: Mode; room: RoomView | null; cue?: Cue }
@@ -80,16 +81,24 @@ function World({ mode, room, cue, onLost }: Props & { onLost: (lost: boolean) =>
     return () => cancelAnimationFrame(task)
   }, [invalidate, still])
   useFrame(({ clock }) => {
-    const bump = pulse.impact(clock.elapsedTime)
-    cam.position.x = bump * 0.042 * Math.sin(clock.elapsedTime * 82)
-    cam.position.y = plan.y + bump * 0.061 * Math.cos(clock.elapsedTime * 67)
-    cam.rotation.z = bump * 0.015 * Math.sin(clock.elapsedTime * 56)
+    const t = clock.elapsedTime
+    const bump = pulse.impact(t)
+    // Pivot about the table centre. The far wall moves past the silhouette
+    // but the deck and its screen-space tap target stay together.
+    const yaw = still ? 0 : Math.sin(t * 0.37) * (plan.hero ? 0.014 : 0.006)
+    cam.position.set(
+      plan.z * Math.sin(yaw) + bump * 0.042 * Math.sin(t * 82),
+      plan.y + bump * 0.061 * Math.cos(t * 67),
+      plan.z * Math.cos(yaw),
+    )
+    cam.rotation.set(-plan.pitch, yaw, bump * 0.015 * Math.sin(t * 56), 'YXZ')
   })
   const danger = game?.phase.kind === 'danger' || game?.phase.kind === 'place'
   const taking = game?.phase.kind === 'blind' && game.turn === room?.me
   return (
     <>
-      <color attach="background" args={['#0a0911']} />
+      <color attach="background" args={['#040709']} />
+      <Room plan={plan} still={still} />
       <Lighting plan={plan} pulse={pulse} still={still} />
       <Cat
         plan={plan}
@@ -102,8 +111,13 @@ function World({ mode, room, cue, onLost }: Props & { onLost: (lost: boolean) =>
       <mesh geometry={model.table} receiveShadow scale={[plan.table, 1, 0.846]}>
         <meshStandardMaterial vertexColors flatShading roughness={0.89} />
       </mesh>
-      <group position={[0, 0, -1.67]}>
-        <Pool size={[3.5, 1.95]} opacity={0.47} />
+      <group position={[0, 0, -1.46]} scale={plan.cat}>
+        <Pool size={[3.12, 1.58]} opacity={0.65} />
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.847, 0, 0.067]} rotation-y={0.16 * s}>
+            <Pool size={[1.26, 0.54]} opacity={0.89} />
+          </group>
+        ))}
       </group>
       {plan.hero ? (
         <StillLife wide={plan.wide} />

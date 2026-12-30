@@ -9,13 +9,8 @@
 .home-mode .shade,
 .lobby-mode .shade {
   background:
-    linear-gradient(90deg, #0b0a12ba 0%, #100c1499 28%, transparent 55%),
-    radial-gradient(ellipse at 67% 27%, transparent 30%, #07050a75 88%);
-}
-.home-mode .still,
-.lobby-mode .still {
-  left: 69%;
-  width: 76dvh;
+    linear-gradient(90deg, #050a0eb5 0%, #0710158c 28%, transparent 55%),
+    radial-gradient(ellipse at 68% 33%, transparent 24%, #02050982 82%);
 }
 .home-main,
 .lobby-panel {
@@ -33,44 +28,11 @@
 }
 .wordmark h1 {
   font: clamp(95px, min(11.3vw, 19.5dvh), 182px)/1.04 var(--brush);
-  white-space: nowrap;
-  color: #ffdf9d;
-  filter: drop-shadow(0 6px 16px #03020ae0);
-  letter-spacing: -0.08em;
-  padding-right: 0.15em;
-}
-.wordmark h1 span {
-  display: inline-block;
-  color: transparent;
-  background: linear-gradient(166deg, #fff7cc 10%, #ffe6a3 46%, #e6ac63 89%);
-  background-clip: text;
-  -webkit-background-clip: text;
-}
-.wordmark h1 span:first-child {
-  transform: rotate(-6deg) translateY(0.015em);
-}
-.wordmark h1 span:last-child {
-  transform: rotate(3deg) translateY(0.07em);
-}
-.stamp {
-  position: absolute;
-  right: -0.5em;
-  top: 11%;
-  display: grid;
-  place-items: center;
-  transform: rotate(7deg);
-  border-radius: 3px;
-  width: clamp(19px, 2.9dvh, 26px);
-  aspect-ratio: 4/5;
-  background: #a53926;
-  color: #ffc28e;
-  border: 1.5px solid #d87248;
-  box-shadow: 0 2px 7px #0a060a55;
-}
-.stamp svg {
-  width: 94%;
+  width: 1.86em;
+  filter: drop-shadow(0 4px 6px #010204d9) drop-shadow(0 0 20px #05080bbf);
 }
 .home .divider {
+  font-size: 15px;
   margin-top: clamp(15px, 3.5dvh, 35px);
   text-shadow: 0 2px 6px #000;
   letter-spacing: 0.54em;
@@ -89,9 +51,9 @@
   min-height: 44px;
   align-self: center;
   justify-self: center;
-  color: #d1bfa7;
-  font-size: 15px;
-  letter-spacing: 0.12em;
+  color: #d4c9ae;
+  font: 21px var(--brush);
+  letter-spacing: 0.068em;
 }
 .practice svg:last-child {
   opacity: 0.75;
@@ -116,9 +78,9 @@
 .code-line b {
   color: var(--cream);
   font:
-    500 clamp(25px, 4.7dvh, 40px)/1.2 Georgia,
+    500 clamp(25px, 4.7dvh, 40px)/1.2 'Times New Roman',
     serif;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: 0.135em;
 }
 .seats {
@@ -137,7 +99,7 @@
   display: grid;
   place-items: center;
   color: #c8a779;
-  background: #19171e;
+  background: #141e23;
   aspect-ratio: 1;
   outline: 1px solid #e6a34d64;
   width: clamp(45px, 7dvh, 66px);
@@ -208,28 +170,19 @@
   }
   .home-mode .shade,
   .lobby-mode .shade {
-    background: linear-gradient(transparent 36%, #0b070f33 47%, #090810d1 66%, #0a0811 91%);
-  }
-  .home-mode .still,
-  .lobby-mode .still {
-    left: 50%;
-    width: 85dvh;
+    background:
+      radial-gradient(ellipse at 50% 26%, transparent 31%, #01030598 83%),
+      linear-gradient(transparent 37%, #090c0e33 47%, #070c10cc 66%, #060b10 91%);
   }
   .wordmark h1 {
-    font-size: clamp(76px, min(27vw, 12.7dvh), 138px);
-  }
-  .stamp {
-    font-size: 12px;
-    width: clamp(15px, 2.2dvh, 23px);
-    right: -0.45em;
-    top: 8%;
+    font-size: clamp(63px, min(26vw, 11.55dvh), 138px);
   }
   .home .divider {
-    margin-top: 1.65dvh;
-    font-size: 12px;
+    margin-top: 1.48dvh;
+    font-size: 14px;
   }
   .entry-choices {
-    margin-top: 4.55dvh;
+    margin-top: 3.2dvh;
     gap: clamp(10px, 1.55dvh, 18px);
   }
   .entry-choices .action {
@@ -240,7 +193,7 @@
     gap: 1.6dvh;
   }
   .lobby-mode .shade {
-    background: linear-gradient(transparent 28%, #0a070fa8 44%, #0c0a12f5 63%, #0a0811 91%);
+    background: linear-gradient(transparent 28%, #080d11a8 44%, #070d11f5 63%, #050a0f 91%);
   }
   .lobby {
     bottom: max(2.3dvh, var(--base));
@@ -260,7 +213,7 @@
     margin-top: 1dvh;
   }
   .entry-choices {
-    margin-top: 3.2dvh;
+    margin-top: 2.4dvh;
     gap: 9px;
   }
   .lobby-panel {

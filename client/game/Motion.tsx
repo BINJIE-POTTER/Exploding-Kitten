@@ -240,14 +240,17 @@ function Cut() {
       </div>
       <svg viewBox="0 0 160 128" aria-hidden="true">
         <g className="blade first">
-          <path fill="#eac47a" d="M28 34L58 52 147 99 132 100 53 62 25 46Z" />
-          <circle cx="29" cy="40" r="15" stroke="#f2bd67" strokeWidth="8" fill="#26202a" />
+          <path fill="#142126" stroke="#969985" d="M28 34L58 52 147 99 132 100 53 62 25 46Z" />
+          <path fill="#c6b98d" d="M81 68L146 99 129 93Z" />
+          <circle cx="29" cy="40" r="15" stroke="#233237" strokeWidth="8" fill="none" />
         </g>
         <g className="blade second">
-          <path fill="#fff1c5" d="M28 95L59 75 147 30 133 29 53 66 25 82Z" />
-          <circle cx="29" cy="88" r="15" stroke="#f4c667" strokeWidth="8" fill="#26202a" />
+          <path fill="#1d2b30" stroke="#a3ac9f" d="M28 95L59 75 147 30 133 29 53 66 25 82Z" />
+          <path fill="#fff0c8" d="M81 65L145 30 131 33Z" />
+          <circle cx="29" cy="88" r="15" stroke="#27383a" strokeWidth="8" fill="none" />
         </g>
-        <circle cx="80" cy="64" r="6" fill="#7e421b" stroke="#f9d892" strokeWidth="2" />
+        <circle cx="80" cy="64" r="6" fill="#b99254" stroke="#f9d892" strokeWidth="1.3" />
+        <path d="M77 67L83 61" stroke="#172027" strokeWidth="2" />
       </svg>
       <Sparks />
     </div>

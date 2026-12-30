@@ -1,12 +1,56 @@
 import type { Cue } from '../shared/protocol'
 import { get, keep } from './preferences'
 
-// Short non-musical effects. Nothing is requested over the network or started
-// before the first user gesture.
+// All effects use a local noise buffer and start after a user gesture.
 let context: AudioContext | undefined
 let noise: AudioBuffer | undefined
 let output: GainNode | undefined
 let muted = get('silent') === '1'
+let playing = false
+let stopDraft: (() => void) | undefined
+
+// A faint current of air between turns. Slowly vary the cutoff of filtered
+// noise, with no audible pitched oscillator or media downloads.
+function draft(ctx: AudioContext, buffer: AudioBuffer, bus: GainNode) {
+  const wind = ctx.createBufferSource()
+  const air = ctx.createBiquadFilter()
+  const level = ctx.createGain()
+  const swell = ctx.createOscillator()
+  const depth = ctx.createGain()
+  wind.buffer = buffer
+  wind.loop = true
+  wind.playbackRate.value = 0.39
+  air.type = 'lowpass'
+  air.frequency.value = 265
+  air.Q.value = 1.5
+  swell.frequency.value = 0.066
+  depth.gain.value = 134
+  swell.connect(depth).connect(air.frequency)
+  wind.connect(air).connect(level).connect(bus)
+  level.gain.value = 0
+  level.gain.setTargetAtTime(0.096, ctx.currentTime, 0.56)
+  wind.start()
+  swell.start()
+  return () => {
+    level.gain.setTargetAtTime(0, ctx.currentTime, 0.045)
+    wind.stop(ctx.currentTime + 0.24)
+    swell.stop(ctx.currentTime + 0.24)
+  }
+}
+
+function syncRoom() {
+  if (!playing || document.hidden || muted) {
+    stopDraft?.()
+    stopDraft = undefined
+  } else if (!stopDraft && context && output && noise) {
+    stopDraft = draft(context, noise, output)
+  }
+}
+
+export function roomSound(active: boolean) {
+  playing = active
+  syncRoom()
+}
 
 export function unlockAudio() {
   if (muted || !window.AudioContext) return
@@ -19,6 +63,8 @@ export function unlockAudio() {
     noise = context.createBuffer(1, Math.ceil(context.sampleRate * 1.8), context.sampleRate)
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    document.addEventListener('visibilitychange', syncRoom)
+    syncRoom()
   }
   if (context.state === 'suspended') void context.resume().catch(() => {})
 }
@@ -28,6 +74,7 @@ export function setMuted(enabled: boolean) {
   keep('silent', muted ? '1' : '0')
   if (!muted) unlockAudio()
   if (output && context) output.gain.setTargetAtTime(muted ? 0 : 0.32, context.currentTime, 0.02)
+  syncRoom()
 }
 function rustle(freq: number, duration: number, strength: number, delay = 0, end = freq * 0.6) {
   if (!context || !noise || !output || muted) return

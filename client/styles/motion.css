@@ -127,30 +127,30 @@
   }
 }
 .spark-defuse {
-  --accent: #b4ffcb;
+  --accent: #b6dacb;
 }
 .spark-vision,
 .spark-moon {
-  --accent: #8bd5e6;
+  --accent: #abcdd3;
 }
 .spark-shuffle,
 .spark-mirror {
-  --accent: #93dfcc;
+  --accent: #a3c5bd;
 }
 .spark-skip,
 .spark-bell {
-  --accent: #ffe683;
+  --accent: #e8c47e;
 }
 .spark-attack,
 .spark-candle {
-  --accent: #f26237;
+  --accent: #e66f4f;
 }
 .spark-hook,
 .spark-raven {
-  --accent: #d5b0ee;
+  --accent: #ccc9b1;
 }
 .spark-veto {
-  --accent: #f7908a;
+  --accent: #e58670;
 }
 @keyframes spark-card {
   0% {
@@ -607,7 +607,7 @@
   }
 }
 .fx-defuse {
-  background: radial-gradient(ellipse at 50% 42%, #1c121aff 15%, #100d15f9 55%, #11071555);
+  background: radial-gradient(ellipse at 50% 42%, #152227ff 15%, #0a0f13f9 55%, #03070b55);
   animation: dissolve 0.92s both;
 }
 @keyframes dissolve {

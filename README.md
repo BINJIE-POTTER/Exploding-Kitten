@@ -2,6 +2,8 @@
 
 一张牌桌，两只猫。手机竖屏为主的双人暗牌游戏，支持邀请链接、二维码、房间码和陪练。
 
+![黑猫、吊灯和手机对局截图](docs/table.jpg)
+
 ## 本地运行
 
 使用 Node.js 22.13 或更新的版本。推荐 Node.js 24。第一次启动在项目目录运行以下命令。
@@ -31,6 +33,18 @@ npm start
 - 攻击让对方连走两回合，反击把剩余回合加二转给对方。一次跳过、摸牌或拆解只结束一个回合。否决可连锁，按奇偶决定原效果。手里有否决牌时有五秒回应，超时放行。没有否决牌时立即自动放行，反否决也一样。摸牌、炸弹和拆解不能被否决。
 - 预知由本人确认收好。普通行动和其他选择不限时。首局随机先手，后续轮换。断线保留座位 90 秒，冻结对局及否决计时。原标签页刷新自动恢复。主动认输和单方掉线超时会判负。
 
+自动放行不会展示对手的手牌。由于结算没有等待时间，玩家有可能据此推测对手是否持有否决。
+
+## 画面与声音
+
+![十三种牌与牌背](docs/cards.jpg)
+
+黑猫、爪子、吊灯、木桌均由 `client/scene` 中的低多边形网格生成。相机投影同时定位三维牌堆与触控区域。对手手中的牌只绘制公开的牌背。系统开启减少动态效果后，牌局保留静态取景。没有 WebGL 时，浏览器使用预渲染场景和实时手牌。
+
+- `scripts/engrave` 保存原创插画、牌背和牌名字形轮廓。运行 `npm run render:cards` 可重新生成 `public/cards` 中的完整牌面和 `public/hand` 中左上角标名的手牌。默认构建直接使用已生成的 SVG。
+- 首页题字单独绘制在 `public/title.svg`。手写牌名和按钮使用 [Long Cang](https://github.com/googlefonts/longcang)，正文使用[朱雀仿宋](https://github.com/TrionesType/zhuque)。当前界面所需字形以 WOFF2 子集保存在本地。两份许可随字体分发，见 [Long Cang](public/fonts/Long-Cang-OFL.txt) 和[朱雀仿宋](public/fonts/Zhuque-OFL.txt)。
+- 环境风声、纸牌摩擦、剪断引线和爆炸由浏览器实时合成。第一次交互后才启用声音，右上角可以静音。切到后台或暂停对局时，环境风声会停止。
+
 ## 部署到已有服务器
 
 用域名指向服务器，确保 80、443 端口可用且未被其他网站占用。在已安装 Docker 和 Compose 的服务器上，复制本目录，按 `.env.example` 新建 `.env` 并填入实际域名。以下命令适用于独立站点。
@@ -47,8 +61,7 @@ Caddy 负责静态网站和 WebSocket 的 HTTPS 入口，转发到同一 Node �
 ## 代码和验证
 
 - `shared` 维护卡牌、协议和组合规则。服务端按座位生成可见视图并校验每个动作。房间码只用于加入，恢复令牌按标签页保存，不出现在分享 URL 中。
-- `client/scene` 生成三维模型、光照和相机投影。角色和牌桌使用参数化低多边形网格。`client/game` 使用同一投影定位触控区域，单独处理手势、选择、动画和牌面。
-- `public/cards` 和 `public/hand` 为本项目的原创矢量卡面。手写字采用 Ma Shan Zheng，字库许可见 `public/fonts/Ma-Shan-Zheng-OFL.txt`。音效由浏览器实时生成，无外部音频依赖。
+- `client/game` 处理手势、选择、动画和牌面。`server/game.ts` 在出牌和每次否决后检查下一位回应者是否有否决牌。自动放行在同一个动作里结算，不创建倒计时，不需要客户端补发消息。
 - `npm run check` 检查 TypeScript 类型，`npm run format:check` 检查排版。`npm test` 验证规则、房间、陪练和选牌布局。
 - 要在本地重跑浏览器验收，先运行 `npx playwright install chromium webkit firefox`。执行 `npm run build` 后再运行 `npm run test:browser`。它会在 127.0.0.1 的 4183 端口启动独立服务，完成后自动关闭。macOS 上若装有 Google Chrome，Chromium 项目默认使用它。WebKit 和 Chromium 使用手机视口，Firefox 使用开启触控的窄屏视口。
 - 三维模型、光线或相机变动后，可用 `npm run render:stills` 更新无 WebGL 设备的静态场景，再重新构建。生成过程只需要 Chrome 或 Playwright Chromium。

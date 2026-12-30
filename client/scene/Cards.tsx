@@ -1,18 +1,23 @@
-import { Suspense, useMemo } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { useLoader } from '@react-three/fiber'
-import { SRGBColorSpace, TextureLoader } from 'three'
+import { DoubleSide, Matrix4, SRGBColorSpace, TextureLoader, type InstancedMesh } from 'three'
 import { faceUrl } from '../art'
 import type { Face, InHand } from '../../shared/cards'
 import { STACK_WIDTH, STACK_X, STACK_Z } from './layout'
 import { Solid, type Point } from './solid'
 import { Pool } from './Light'
 
-function FacePlane({ which }: { which: Face }) {
+function useCardMap(which: Face) {
   const map = useLoader(TextureLoader, faceUrl(which))
   useMemo(() => {
     map.colorSpace = SRGBColorSpace
     map.anisotropy = 4
   }, [map])
+  return map
+}
+
+function FacePlane({ which }: { which: Face }) {
+  const map = useCardMap(which)
   return (
     <mesh position-z={0.011}>
       <planeGeometry args={[1, 1.6]} />
@@ -21,21 +26,9 @@ function FacePlane({ which }: { which: Face }) {
   )
 }
 
-function Card3D({
-  which,
-  position,
-  angle = 0,
-  width = STACK_WIDTH,
-  tilt = -Math.PI / 2,
-}: {
-  which: Face
-  position: Point
-  angle?: number
-  width?: number
-  tilt?: number
-}) {
+function Card3D({ which, position, angle = 0 }: { which: Face; position: Point; angle?: number }) {
   return (
-    <group position={position} rotation={[tilt, 0, angle]} scale={width}>
+    <group position={position} rotation={[-Math.PI / 2, 0, angle]} scale={STACK_WIDTH}>
       <mesh castShadow>
         <boxGeometry args={[0.98, 1.58, 0.019]} />
         <meshStandardMaterial color="#62452d" />
@@ -47,26 +40,51 @@ function Card3D({
   )
 }
 
-export function Clutched({ amount }: { amount: number }) {
-  const count = Math.min(22, amount)
-  const spacing = count < 3 ? 0.2 : Math.min(0.151, 0.88 / Math.max(1, count - 1))
+const MAX_BACKS = 22
+export function fanSize(amount: number) {
+  const count = Math.min(MAX_BACKS, amount)
+  const spacing = count < 3 ? 0.2 : Math.min(0.151, 0.88 / (count - 1))
+  return { count, spacing, spread: Math.max(0, ((count - 1) * spacing) / 2) }
+}
+
+function Backs({ count, spacing }: ReturnType<typeof fanSize>) {
+  const map = useCardMap('back')
+  const cards = useRef<InstancedMesh>(null!)
+  useLayoutEffect(() => {
+    // All backs share one plane and one draw call. Separate each sheet
+    // along its *local* normal before tilting the entire fan.
+    const matrix = new Matrix4()
+    const depth = Math.min(0.011, 0.069 / Math.max(1, count - 1))
+    for (let i = 0; i < count; i++) {
+      const offset = i - (count - 1) / 2
+      const x = offset * spacing
+      matrix.makeRotationZ(-1.18 * x).setPosition(x, -0.26 * x * x, offset * depth)
+      cards.current.setMatrixAt(i, matrix)
+    }
+    cards.current.instanceMatrix.needsUpdate = true
+    cards.current.computeBoundingSphere()
+  }, [count, spacing])
   return (
-    <>
-      {Array.from({ length: count }, (_, i) => {
-        const dx = (i - (count - 1) / 2) * spacing
-        return (
-          <Card3D
-            key={i}
-            which="back"
-            width={0.346}
-            position={[dx, 0.313 - 0.26 * dx * dx, 0.57 + 0.013 * i - 0.006 * count]}
-            tilt={-0.405}
-            angle={-1.18 * dx}
-          />
-        )
-      })}
-    </>
+    <instancedMesh
+      ref={cards}
+      args={[undefined, undefined, MAX_BACKS]}
+      count={count}
+      position={[0, 0.313, 0.563]}
+      rotation-x={-0.405}
+      castShadow
+    >
+      <planeGeometry args={[0.346, 0.5536]} />
+      <meshBasicMaterial map={map} side={DoubleSide} alphaTest={0.55} color="#ffebc8" />
+    </instancedMesh>
   )
+}
+
+export function Clutched(fan: ReturnType<typeof fanSize>) {
+  return fan.count ? (
+    <Suspense fallback={null}>
+      <Backs {...fan} />
+    </Suspense>
+  ) : null
 }
 
 const stack = (() => {

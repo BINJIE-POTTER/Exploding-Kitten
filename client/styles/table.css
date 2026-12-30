@@ -1,7 +1,7 @@
 .match-mode .shade {
   background:
-    linear-gradient(180deg, transparent 42%, #09070e29 53%, #090711e6 73%, #090810 96%),
-    radial-gradient(ellipse at 50% 38%, transparent 30%, #0a071070 75%, #090810bc);
+    linear-gradient(180deg, transparent 44%, #080b0d26 54%, #070d12dc 75%, #050a0d 96%),
+    radial-gradient(ellipse at 50% 34%, transparent 29%, #03080c70 73%, #02060abf);
 }
 .match-mode .topbar {
   top: max(var(--top), 3dvh);
@@ -113,10 +113,10 @@
 .stock:not(:disabled)::after {
   content: '';
   position: absolute;
-  top: -12px;
+  top: calc(12% - 6px);
   left: 50%;
-  width: 8px;
-  height: 8px;
+  width: clamp(5px, 1dvh, 8px);
+  height: clamp(5px, 1dvh, 8px);
   translate: -50% 0;
   background: #ffdb8c;
   rotate: 45deg;
@@ -130,7 +130,7 @@
     opacity: 0.72;
   }
   50% {
-    translate: -50% -5px;
+    translate: -50% -3px;
     opacity: 1;
   }
 }
@@ -144,7 +144,7 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(transparent 7%, #080610cf 31%, #090810e3 54%, transparent 87%);
+  background: linear-gradient(transparent 7%, #060c10cf 31%, #070e13e3 54%, transparent 87%);
   transition: opacity 0.22s;
 }
 .game:is(.choosing, .phase-reply, .phase-vision, .phase-danger, .phase-place, .previewing)
@@ -257,7 +257,7 @@
   filter: brightness(0.79);
 }
 .tile.muted .front {
-  filter: brightness(0.69) saturate(0.72);
+  filter: brightness(0.768) saturate(0.66);
 }
 .tile.chosen .surface,
 .tile.aim .surface,

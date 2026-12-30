@@ -17,7 +17,7 @@ import { Settings } from './Settings'
 import { Action, IconButton, Modal, Notice } from './ui'
 import { myName, keep, readConfig } from './preferences'
 import { session, invitedCode } from './session'
-import { isMuted, setMuted, soundFor } from './audio'
+import { isMuted, roomSound, setMuted, soundFor } from './audio'
 import { Play } from './game/Play'
 import { SceneBoundary, Still } from './scene/Still'
 
@@ -116,6 +116,10 @@ export default function App() {
   useEffect(() => {
     if (cue) soundFor(cue)
   }, [cue])
+  useEffect(() => {
+    roomSound(inMatch && !paused)
+    return () => roomSound(false)
+  }, [inMatch, paused])
   const hostConfig = room && room.me === room.host ? JSON.stringify(room.config) : null
   useEffect(() => {
     if (hostConfig && room) {

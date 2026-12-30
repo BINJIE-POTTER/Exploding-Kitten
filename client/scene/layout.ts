@@ -18,6 +18,7 @@ export type CameraPlan = {
 export const STACK_X = 0.665
 export const STACK_WIDTH = 0.805
 export const STACK_Z = -0.03
+export const catDepth = (plan: CameraPlan) => (plan.wide && plan.hero ? -2.21 : -2.08)
 export function cameraPlan(width: number, height: number, mode: Mode): CameraPlan {
   const wide = width > height
   const hero = mode !== 'match'
@@ -48,8 +49,8 @@ export function cameraPlan(width: number, height: number, mode: Mode): CameraPla
       focal: Math.min(height * (lower ? 0.734 : compact ? 0.752 : 0.824), width * 1.97),
       cx: width * 0.5,
       cy: height * (lower ? 0.304 : compact ? 0.319 : 0.36),
-      lamp: lower ? 2.74 : 2.766,
-      cat: 1.19,
+      lamp: lower ? 2.763 : 2.776,
+      cat: 1.104,
       table: 1,
     }
   }
@@ -63,8 +64,8 @@ export function cameraPlan(width: number, height: number, mode: Mode): CameraPla
       focal: height * 0.811,
       cx: width * 0.5,
       cy: height * 0.28,
-      lamp: 2.8,
-      cat: 1.065,
+      lamp: 2.888,
+      cat: 1.015,
       table: Math.max(1, Math.min((width / height) * 0.895, 1.52)),
     }
   }

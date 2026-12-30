@@ -1,6 +1,14 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, DataTexture, LinearFilter, type Group, type SpotLight } from 'three'
+import {
+  AdditiveBlending,
+  DataTexture,
+  LinearFilter,
+  Object3D,
+  type Group,
+  type SpotLight,
+  type ShaderMaterial,
+} from 'three'
 import { model } from './models'
 import type { CameraPlan } from './layout'
 import type { Pulse } from './motion'
@@ -36,7 +44,7 @@ export function Pool({ size, opacity }: { size: [number, number]; opacity: numbe
   return (
     <mesh position-y={0.004} rotation-x={-Math.PI / 2}>
       <planeGeometry args={size} />
-      <meshBasicMaterial map={soft} transparent depthWrite={false} color="#180911" opacity={opacity} />
+      <meshBasicMaterial map={soft} transparent depthWrite={false} color="#06090b" opacity={opacity} />
     </mesh>
   )
 }
@@ -44,23 +52,21 @@ export function Pool({ size, opacity }: { size: [number, number]; opacity: numbe
 function Dust({ still }: { still: boolean }) {
   const ref = useRef<Group>(null!)
   const points = useMemo(() => {
-    const coords = new Float32Array(168 * 3)
-    for (let i = 0; i < 168; i++) {
+    const coords = new Float32Array(210 * 3)
+    for (let i = 0; i < 210; i++) {
       const angle = i * 2.39996
-      const radius = 0.25 + (1.91 * ((i * 47) % 169)) / 169
-      coords.set(
-        [radius * Math.cos(angle), 0.03 + (((i * 69) % 173) / 173) * 2.78, Math.sin(angle) * radius],
-        i * 3,
-      )
+      const height = ((i * 69) % 211) / 211
+      const radius = (0.13 + ((i * 47) % 223) / 223) * (2.06 - height * 1.43)
+      coords.set([radius * Math.cos(angle), 0.041 + height * 2.65, Math.sin(angle) * radius], i * 3)
     }
     return coords
   }, [])
   useFrame(({ clock }) => {
     if (still) return
     const t = clock.elapsedTime
-    ref.current.rotation.y = t * 0.037
-    ref.current.position.y = 0.064 * Math.sin(t * 0.528)
-    ref.current.rotation.x = 0.04 * Math.sin(t * 0.41)
+    ref.current.rotation.y = t * 0.047
+    ref.current.position.y = 0.065 * Math.sin(t * 0.441)
+    ref.current.rotation.x = 0.029 * Math.sin(t * 0.53)
   })
   return (
     <group ref={ref}>
@@ -70,10 +76,10 @@ function Dust({ still }: { still: boolean }) {
         </bufferGeometry>
         <pointsMaterial
           transparent
-          size={0.014}
-          color="#ffc076"
+          size={0.018}
+          color="#ffe5ac"
           map={soft}
-          opacity={0.57}
+          opacity={0.44}
           depthWrite={false}
           blending={AdditiveBlending}
         />
@@ -82,45 +88,55 @@ function Dust({ still }: { still: boolean }) {
   )
 }
 
+// One shadow-casting bulb. The shaft, particles and lamp all swing from
+// the same suspension so the pool follows the direction of the shade.
 export function Lighting({ plan, pulse, still }: { plan: CameraPlan; pulse: Pulse; still: boolean }) {
   const rig = useRef<Group>(null!),
     shine = useRef<SpotLight>(null!)
-  const energy = plan.lamp ** 1.89 * (plan.hero ? 8.35 : 7.25)
+  const cone = useRef<ShaderMaterial>(null!)
+  const target = useMemo(() => new Object3D(), [])
+  const energy = plan.lamp ** 2 * (plan.hero ? 7.28 : 6.95)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     const impact = pulse.impact(t)
-    const idle = still ? 0 : Math.sin(t * 1.33) * 0.0095
-    rig.current.rotation.z = idle + impact * Math.sin(t * 9) * 0.062
-    const flicker = still ? 0 : Math.cos(t * 15) * 0.009 + Math.sin(t * 2.91) * 0.03
-    shine.current.intensity = energy * (1 + flicker + impact * 1.36)
+    const idle = still ? 0 : Math.sin(t * 1.12) * 0.019 + Math.cos(t * 0.49) * 0.007
+    rig.current.rotation.z = idle + impact * Math.sin(t * 9) * 0.075
+    const shiver = Math.max(0, Math.cos(t * 0.446 + 1.5)) ** 54
+    const flicker = still ? 0 : Math.sin(t * 2.9) * 0.022 - shiver * (0.07 + Math.sin(t * 22) * 0.055)
+    const dip = pulse.cue?.kind === 'danger' ? pulse.amount(t, 1.94) * 0.46 : 0
+    const power = 1 + flicker + impact * 1.41 - dip
+    shine.current.intensity = energy * power
+    cone.current.uniforms.power.value = power
   })
   return (
     <>
-      <hemisphereLight args={['#b9b9ff', '#a3442e', 0.34]} />
-      <group position-y={plan.lamp + 0.72} ref={rig}>
-        <group position-y={-0.72}>
-          <group scale={plan.hero ? [0.91, 0.718, 0.91] : [1, 0.84, 1]}>
+      <hemisphereLight args={['#a5cedf', '#524134', 0.48]} />
+      <group position-y={plan.lamp + 1.24} ref={rig}>
+        <group position-y={-1.24}>
+          <group scale={plan.hero ? [0.92, 0.765, 0.92] : [1, 0.788, 1]}>
             <mesh geometry={model.shell}>
-              <meshStandardMaterial flatShading vertexColors metalness={0.26} roughness={0.61} />
+              <meshStandardMaterial flatShading vertexColors metalness={0.37} roughness={0.652} />
             </mesh>
             <mesh geometry={model.bulb}>
               <meshBasicMaterial vertexColors />
             </mesh>
           </group>
-          <group position={[0, -0.098, 0.096]}>
-            <Glow color="#ff992b" size={1.79} opacity={0.21} />
-            <Glow color="#ffca53" size={0.73} opacity={0.57} />
-            <Glow color="#ffee92" size={0.36} opacity={0.5} />
+          <group position={[0, -0.111, 0.112]}>
+            <Glow color="#ffb95e" size={2.15} opacity={0.096} />
+            <Glow color="#ffbd5d" size={0.964} opacity={0.28} />
+            <Glow color="#ffe6a7" size={0.491} opacity={0.58} />
           </group>
+          <primitive object={target} position-y={-plan.lamp} />
           <spotLight
             ref={shine}
-            position={[0, -0.203, 0]}
-            color="#ffd394"
+            target={target}
+            position={[0, -0.148, 0]}
+            color="#ffe1ab"
             intensity={energy}
-            angle={0.862}
-            penumbra={0.93}
-            decay={1.89}
-            distance={7.65}
+            angle={0.717}
+            penumbra={0.934}
+            decay={2}
+            distance={8.6}
             castShadow
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0003}
@@ -128,30 +144,36 @@ export function Lighting({ plan, pulse, still }: { plan: CameraPlan; pulse: Puls
             shadow-camera-near={0.2}
             shadow-camera-far={6}
           />
-          <pointLight position={[0.13, -0.1, 0.17]} color="#ffcc81" intensity={5.8} distance={4.3} />
+          <pointLight position={[0, -0.13, 0.12]} color="#ffd391" intensity={1.96} distance={3.23} />
           <mesh position-y={-plan.lamp * 0.5} renderOrder={1}>
-            <cylinderGeometry args={[0.315, 2.3, plan.lamp, 32, 1, true]} />
+            <cylinderGeometry args={[0.383, 2.021, plan.lamp, 40, 1, true]} />
             <shaderMaterial
+              ref={cone}
+              uniforms={{ power: { value: 1 } }}
               transparent
               depthWrite={false}
               blending={AdditiveBlending}
               vertexShader={`varying vec2 coord;
-            void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+              void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
               fragmentShader={`varying vec2 coord;
-            void main(){
-              float cone=pow(abs(cos(coord.x*6.28318)),2.4);
-              float strength=cone*smoothstep(0.,.68,coord.y)*(.037+pow(coord.y,3.)*.08);
-              gl_FragColor=vec4(1.,.61,.22,strength);
-            }`}
+              uniform float power;
+              void main(){
+                float f=abs(cos(coord.x*6.28318));
+                float ray=.78 + .15*cos(coord.x*49.) + .07*sin(coord.x*126.);
+                float cone=pow(f,1.32)*ray;
+                float light=cone*smoothstep(0.,.69,coord.y)*(.025+pow(coord.y,6.)*.172);
+                gl_FragColor=vec4(1.,.776,.434,light*power);
+              }`}
             />
           </mesh>
+          <group position-y={-plan.lamp}>
+            <Dust still={still} />
+          </group>
         </group>
       </group>
-      <pointLight color="#ffbf6e" intensity={8} distance={4.3} position={[-1.25, 4.24, 0.77]} />
-      <pointLight color="#afbdff" intensity={18} distance={5} position={[2.5, 3.65, -0.87]} />
-      <pointLight color="#ffa45f" intensity={34} distance={4.6} position={[-1.65, 2.7, -3.14]} />
-      <pointLight color="#9f9fff" intensity={23} distance={4} position={[1.49, 2.4, -3.26]} />
-      <Dust still={still} />
+      <pointLight color="#b5dce9" intensity={32} distance={4.68} position={[-2.136, 4.33, 0.136]} />
+      <pointLight color="#d2e6ee" intensity={20} distance={3.18} position={[-1.53, 2.71, -2.68]} />
+      <pointLight color="#abdafa" intensity={74} distance={3.68} position={[1.246, 2.604, -2.982]} />
     </>
   )
 }

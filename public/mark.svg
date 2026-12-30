@@ -1,7 +1,14 @@
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-<rect width="64" height="64" rx="16" fill="#17151d"/>
-<path fill="#efbf76" d="M7 11l16 9 14-3 13 1L59 6l-1 34-13 13-14 4-18-10-6-13z"/>
-<path fill="#211826" d="M11 17l13 7 13-3 14 1 5-9-1 25-12 12-12 4-16-10-5-12z"/>
-<path fill="#ffde96" d="M15 30l5-3 8 2 2 6-7 5-7-4zM37 26l8-3 6 4-1 7-7 2-7-4zM23 44l20-4-3 5-2-2-4 4-3-3-2 3z"/>
-<path fill="#27151a" d="M21 29l3 8-3-2zM42 25l3 8-3-2z"/>
+  <defs>
+    <radialGradient id="mist" cx=".55" cy=".33" r=".76">
+      <stop stop-color="#59777b"/><stop offset="1" stop-color="#13202a"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#mist)"/>
+  <g transform="rotate(-9 32 32)">
+    <path fill="#070b0e" d="M8 6L23 18 31 16 41 17 56 6 53 30 59 37 53 36 56 42 38 54 30 56 23 53 7 41 12 37 5 38 11 29Z"/>
+    <path fill="#ffedb3" d="M17 30Q22 23 27 31 21 38 17 30M37 30Q42 22 48 28 44 37 37 30"/>
+    <path fill="#080e11" d="M22 27L23 30 22 34 21 30ZM43 25L44 29 43 33 42 29Z"/>
+    <path fill="#efdfbe" d="M12 35Q32 46 52 34L46 41 45 39 42 45 40 42 38 46 35 43 32 47 29 44 27 46 25 42 22 45 20 40 18 42Z"/>
+  </g>
 </svg>

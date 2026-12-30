@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three'
 export type Point = [number, number, number]
+export type Joint = [...Point, radius: number]
 const up = new Vector3(0, 1, 0)
 
 // Bake a cluster of rigid low-poly parts into a single vertex-coloured draw.
@@ -73,6 +74,40 @@ export class Solid {
       [1, 1, 1],
       new Quaternion().setFromUnitVectors(up, dir.normalize()),
     )
+  }
+  // Join equal-length cross sections. Shared contours keep the silhouette
+  // continuous, but each triangle keeps its own flat normal.
+  bridge(color: number, a: Point[], b: Point[]) {
+    for (let i = 0; i < a.length; i++) {
+      const j = (i + 1) % a.length
+      this.face(color, a[i], a[j], b[j], b[i])
+    }
+  }
+  tube(color: number, joints: Joint[], sides = 6) {
+    const path = joints.map(([x, y, z]) => new Vector3(x, y, z))
+    const axis = new Vector3(0, 0, 1)
+    let ring: Point[] = []
+    for (let i = 0; i < path.length; i++) {
+      const tangent = new Vector3()
+        .subVectors(path[i + 1] ?? path[i], path[i - 1] ?? path[i])
+        .normalize()
+      if (Math.abs(tangent.dot(axis)) > 0.999) axis.set(1, 0, 0)
+      const across = new Vector3().crossVectors(axis, tangent).normalize()
+      axis.crossVectors(tangent, across)
+      const radius = joints[i][3]
+      const next = Array.from({ length: sides }, (_, k): Point => {
+        const a = (k * 2 * Math.PI) / sides
+        return path[i]
+          .clone()
+          .addScaledVector(across, Math.cos(a) * radius)
+          .addScaledVector(axis, Math.sin(a) * radius)
+          .toArray()
+      })
+      if (i === 0) this.face(color, ...next.slice().reverse())
+      else this.bridge(color, ring, next)
+      ring = next
+    }
+    this.face(color, ...ring)
   }
   cylinder(color: number, y: number, top: number, bottom: number, h: number, n = 14) {
     this.shape(new CylinderGeometry(top, bottom, h, n), color, [0, y, 0])

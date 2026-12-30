@@ -18,8 +18,8 @@
 }
 .paper {
   --pad: clamp(17px, 5vw, 26px);
-  border: 1px solid #d8a76552;
-  background: radial-gradient(ellipse at 30% 0%, #34252575, transparent 65%), #151218;
+  border: 1px solid #c9b7894f;
+  background: radial-gradient(ellipse at 30% 0%, #24373b91, transparent 65%), #0b1216;
   border-radius: 16px;
   overflow: hidden;
   display: flex;
@@ -40,7 +40,7 @@
 }
 .modal-head h2 {
   margin: 0;
-  font: 28px var(--brush);
+  font: 31px var(--brush);
   letter-spacing: 0.085em;
   text-align: center;
 }
@@ -59,20 +59,20 @@
   scrollbar-color: #b8875060 transparent;
 }
 .scroll-panel p {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--dim);
-  line-height: 1.73;
+  line-height: 1.68;
 }
 .scroll-panel p.error {
   color: var(--hot);
 }
 .scroll-panel h3 {
-  font: 23px var(--brush);
+  font: 26px var(--brush);
   color: var(--cream);
 }
 .modal .action {
   height: 54px;
-  font-size: 24px;
+  font-size: 27px;
 }
 .modal.entry,
 .modal.confirm,
