@@ -1,206 +1,130 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { Cue } from '../../shared/protocol'
-import type { Face } from '../../shared/cards'
 import { CardImage } from '../art'
+import { skipMotion } from '../motionPreference'
 import { tableMarks } from '../scene/layout'
-import { DrawMark } from './DrawMark'
+import { BOMB_REVEAL_MS, DRAW_MS, RETURN_MS } from './timing'
+import { cardPosition, pose } from './Flight'
+import { Shuffle } from './Shuffle'
 
-type Node = { x: number; y: number }
-const duration = 990
-export function lockTime(cue: Cue) {
-  switch (cue.kind) {
-    case 'draw':
-    case 'taken':
-      return duration
-    case 'danger':
-    case 'placed':
-      return 510
-    case 'defuse':
-      return 940
-    case 'effect':
-      if (cue.action === 'shuffle') return 1020
-      if (cue.action === 'attack' || cue.action === 'skip') return 690
-      return 595
-    case 'start':
-      return 580
-    case 'cancel':
-      return 450
-    default:
-      return 0
-  }
-}
-
-function pose(p: Node, w: number, z: number, x = 0, y = 0) {
-  return (
-    'translate(' +
-    p.x +
-    'px,' +
-    p.y +
-    'px) perspective(690px) rotateZ(' +
-    z +
-    'deg) rotateX(' +
-    x +
-    'deg) rotateY(' +
-    y +
-    'deg) scale(' +
-    w / 100 +
-    ')'
-  )
-}
-
-// A flight starts from the projected deck, the opponent or the discard.
-// The public variant never creates an element for a hidden card.
-function Flight({
-  cue,
-  mine,
-}: {
-  cue: Extract<Cue, { kind: 'draw' | 'taken' }> | null
-  mine: boolean
-}) {
+// Bombs and the other player's face-down draws stay above the board.
+function StockDraw({ bomb = false, stock }: { bomb?: boolean; stock: number }) {
   const ref = useRef<HTMLDivElement>(null!)
-  const face: Face = cue?.card ?? (cue ? 'back' : 'bomb')
-  const missing = cue?.kind === 'taken' && cue.miss
   useLayoutEffect(() => {
-    const el = ref.current,
-      board = el.closest('main')!
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const w = board.clientWidth,
-      h = board.clientHeight
-    const { deck, pile, cat, center, cardWidth } = tableMarks(w, h)
-    const grasp = { x: w * 0.5, y: h * 0.74 }
-    const hiddenDraw = !mine && cue?.kind === 'draw'
-    const y = mine ? center.y : cat.y + h * (hiddenDraw ? 0.043 : 0.026)
-    const mid = { x: w * 0.5, y }
-    const played = cue?.kind === 'taken'
-    const start =
-      cue === null
-        ? { x: w * 0.5, y: h * 0.415 }
-        : played
-          ? cue.how === 'recover'
-            ? pile
-            : mine
-              ? cat
-              : grasp
-          : deck
-    const tile = board
-      .querySelector<HTMLElement>('.tile[data-face="' + face + '"]')
-      ?.getBoundingClientRect()
-    const receive =
-      mine && tile ? { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 } : mine ? grasp : cat
-    const to = cue === null ? deck : missing ? mid : receive
-    const size = Math.min(h * 0.156, w * 0.298, 144) * (hiddenDraw ? 0.59 : 1)
-    const revolve = face !== 'back' && cue !== null
-    let frames: Keyframe[]
-    if (reduced) {
-      frames = [
-        { opacity: 1, transform: pose(mid, size, 0) },
-        { opacity: 1, transform: pose(mid, size, 0) },
-        { opacity: 0, transform: pose(mid, size, 0) },
-      ]
-    } else if (cue === null) {
-      frames = [
-        { transform: pose(start, size, -7), opacity: 1 },
-        { transform: pose({ x: start.x, y: start.y - 25 }, size, 8, 0, 85), opacity: 1 },
-        { transform: pose(to, cardWidth, 0, 44, 180), opacity: 0 },
-      ]
-    } else {
-      frames = [
-        {
-          offset: 0,
-          transform: pose(start, cardWidth, 1, played ? 0 : 45, revolve ? 180 : 0),
-          opacity: 1,
-        },
-        {
-          offset: 0.14,
-          transform: pose(
-            { x: (start.x + mid.x) * 0.5, y: mid.y - 18 },
-            size * 0.89,
-            -7,
-            6,
-            revolve ? 91 : 0,
-          ),
-          opacity: 1,
-        },
-        { offset: 0.29, transform: pose(mid, size, 0), opacity: 1, easing: 'ease-out' },
-        {
-          offset: 0.71,
-          transform: pose({ x: mid.x, y: mid.y - 5 }, size * 1.025, 0),
-          opacity: 1,
-          easing: 'ease-in',
-        },
-        {
-          offset: 1,
-          transform: pose(
-            to,
-            missing ? size * 0.45 : mine ? (tile?.width ?? size) * 0.8 : cardWidth * 0.39,
-            mine ? -5 : 6,
-            0,
-            mine ? 0 : 160,
-          ),
-          opacity: 0,
-        },
-      ]
+    if (skipMotion()) return
+    const el = ref.current
+    const board = el.closest('main')!
+    const { deck, cat, cardWidth } = tableMarks(board.clientWidth, board.clientHeight, stock + 1)
+    const start = pose(deck, cardWidth, 3, 46, bomb ? 180 : 0)
+    const lift = { x: deck.x + cardWidth * 0.17, y: deck.y - cardWidth * 0.36 }
+    if (!bomb) {
+      const back = el.animate(
+        [
+          { transform: start, visibility: 'visible', opacity: 1 },
+          { offset: 0.32, transform: pose(lift, cardWidth, -9, 20), opacity: 1 },
+          { offset: 0.82, transform: pose(cat, cat.scale * 0.4, 6), opacity: 1 },
+          { transform: pose(cat, cat.scale * 0.346, 0), visibility: 'hidden', opacity: 0 },
+        ],
+        { duration: DRAW_MS, easing: 'ease-in-out', fill: 'forwards' },
+      )
+      return () => back.cancel()
     }
-    const animation = el.animate(frames, {
-      duration: reduced ? 360 : cue === null ? 515 : duration,
-      easing: cue && !reduced ? 'linear' : 'ease',
-      fill: 'forwards',
+
+    const target = board.querySelector<HTMLElement>('.threat, .blast')
+    if (!target) return
+    const end = cardPosition(target, board)
+    const flight = el.animate(
+      [
+        { transform: start, visibility: 'visible' },
+        { offset: 0.3, transform: pose(lift, cardWidth * 1.07, -6, 24, 150) },
+        { transform: pose(end, target.offsetWidth, -5), visibility: 'hidden' },
+      ],
+      { duration: BOMB_REVEAL_MS, easing: 'ease-in-out' },
+    )
+    const arrival = target.animate([{ opacity: 0 }, { opacity: 1 }], {
+      delay: BOMB_REVEAL_MS - 40,
+      duration: 40,
+      fill: 'backwards',
     })
-    return () => animation.cancel()
-  }, [cue, face, mine, missing])
+    return () => {
+      flight.cancel()
+      arrival.cancel()
+    }
+  }, [bomb, stock])
   return (
-    <div className={'flight spark-' + face} ref={ref}>
-      <CardImage id={face} />
-      {face !== 'back' && <CardImage className="back" id="back" />}
-      {missing && <span className="miss">落空</span>}
-      {face !== 'back' && !missing && <i className="card-spark" />}
-      {mine && cue?.card && !missing && <DrawMark card={cue.card} />}
+    <div className="draw-flight" ref={ref}>
+      {bomb && <CardImage id="bomb" />}
+      <CardImage id="back" className={bomb ? 'back' : undefined} />
     </div>
   )
 }
 
-function Shuffle() {
+function ReturnBomb({ mine, stock }: { mine: boolean; stock: number }) {
   const ref = useRef<HTMLDivElement>(null!)
   useLayoutEffect(() => {
-    const layer = ref.current,
-      w = layer.clientWidth,
-      h = layer.clientHeight
-    const { deck, center, cardWidth } = tableMarks(w, h)
-    const radius = Math.min(w * 0.29, cardWidth * 1.72)
-    const animations = Array.from(layer.children, (el, i) => {
-      const side = i % 2 === 0 ? 1 : -1
-      const offset = (i - 5.5) * 1.8
-      const peak = { x: center.x + radius * side, y: center.y - 42 + offset }
-      const spin = { x: center.x - radius * side * 0.6, y: center.y + side * cardWidth * 0.48 + offset }
-      return el.animate(
-        [
-          { offset: 0, transform: pose(deck, cardWidth, 2, 46), opacity: 0 },
-          { offset: 0.09, transform: pose(deck, cardWidth, 0, 46), opacity: 1 },
-          { offset: 0.32, transform: pose(peak, cardWidth * 1.03, side * 37, 16), opacity: 1 },
-          { offset: 0.56, transform: pose(spin, cardWidth * 1.07, side * 170, 29, 180), opacity: 1 },
-          {
-            offset: 0.8,
-            transform: pose(
-              { x: deck.x + side * 19, y: deck.y - 41 + offset },
-              cardWidth,
-              side * 350,
-              9,
-              335,
-            ),
-            opacity: 1,
-          },
-          { offset: 1, transform: pose(deck, cardWidth, side * 360 + 2, 46, 360), opacity: 0 },
-        ],
-        { duration: 787, delay: i * 18, fill: 'both', easing: 'ease-in-out' },
-      )
-    })
-    return () => animations.forEach((a) => a.cancel())
+    if (skipMotion()) return
+    const el = ref.current,
+      board = el.closest('main')!
+    const w = board.clientWidth,
+      h = board.clientHeight
+    const { deck, cardWidth } = tableMarks(w, h, stock)
+    // The secret insertion position stays on the owner's screen. The
+    // other player always sees the same neutral return, regardless of depth.
+    // Measure at hand-off, not on submit. An arrow adjustment may still
+    // be moving the slot while we wait for the server.
+    const slot = mine ? board.querySelector<HTMLElement>('.placement.returning .bomb-slot') : null
+    const print = mine
+      ? board.querySelector<HTMLElement>('.placement.returning :is(.bomb-slot, .only-slot) img')
+      : null
+    const start = print ? cardPosition(slot ?? print, board) : { x: w * 0.5, y: h * 0.415 }
+    const size = Math.min(h * 0.156, w * 0.298, 144)
+    const poseAt = (
+      point: { x: number; y: number },
+      width: number,
+      angle: number,
+      pitch: number,
+      turn: number,
+      twist = 0,
+      squeeze = 1,
+    ) =>
+      `translate(${point.x}px,${point.y}px) rotateZ(${angle}deg) perspective(650px) rotateX(${pitch}deg) rotateZ(${twist}deg) rotateY(${turn}deg) scale(${width / 100}) scaleX(${squeeze})`
+    const timing = { duration: RETURN_MS, fill: 'forwards' } as const
+    const animation = el.animate(
+      [
+        {
+          visibility: 'visible',
+          transform:
+            slot && print
+              ? poseAt(start, print.offsetWidth, -2, 0, 0, 90, 0.3)
+              : poseAt(start, print?.offsetWidth ?? size, -6, 0, 0),
+          easing: 'ease-in-out',
+        },
+        {
+          offset: 0.43,
+          transform: poseAt(
+            { x: (start.x + w * 0.5) / 2, y: Math.min(start.y - 25, h * 0.365) },
+            size,
+            6,
+            10,
+            58,
+          ),
+          easing: 'ease-in-out',
+        },
+        { offset: 0.92, transform: poseAt(deck, cardWidth, 3, 46, 180) },
+        { transform: poseAt(deck, cardWidth, 3, 46, 180), visibility: 'hidden' },
+      ],
+      timing,
+    )
+    const landing = el.lastElementChild!.animate([{ opacity: 1, offset: 0.86 }, { opacity: 0 }], timing)
+    return () => {
+      animation.cancel()
+      landing.cancel()
+    }
   }, [])
   return (
-    <div className="shuffle-show" ref={ref}>
-      {Array.from({ length: 12 }, (_, i) => (
-        <CardImage key={i} id="back" />
-      ))}
+    <div className="return-bomb" ref={ref}>
+      <CardImage id="bomb" />
+      <CardImage className="back" id="back" />
     </div>
   )
 }
@@ -257,27 +181,42 @@ function Cut() {
   )
 }
 
-export function Motion({ cue, mine }: { cue: Cue; mine: boolean }) {
+export const Motion = memo(function Motion({
+  cue,
+  mine,
+  stock,
+  revision,
+}: {
+  cue: Cue
+  mine: boolean
+  stock: number
+  revision: number
+}) {
   let effect
   switch (cue.kind) {
     case 'draw':
-    case 'taken':
-      effect = <Flight cue={cue} mine={mine} />
+      if (!mine) effect = <StockDraw stock={stock} />
+      break
+    case 'danger':
+      effect = <StockDraw bomb stock={stock} />
       break
     case 'placed':
-      effect = <Flight cue={null} mine={mine} />
+      effect = <ReturnBomb stock={stock} mine={mine} />
       break
     case 'defuse':
       effect = <Cut />
       break
     case 'explosion':
       effect = (
-        <div className="blast">
-          <CardImage id="bomb" />
-          <i />
-          <b />
-          <Sparks n={37} />
-        </div>
+        <>
+          <StockDraw bomb stock={stock} />
+          <div className="blast">
+            <CardImage id="bomb" />
+            <i />
+            <b />
+            <Sparks n={37} />
+          </div>
+        </>
       )
       break
     case 'cancel':
@@ -288,7 +227,7 @@ export function Motion({ cue, mine }: { cue: Cue; mine: boolean }) {
       )
       break
     case 'effect':
-      if (cue.action === 'shuffle') effect = <Shuffle />
+      if (cue.action === 'shuffle') effect = <Shuffle stock={stock} />
       if (cue.action === 'attack')
         effect = (
           <div className="claws">
@@ -316,6 +255,7 @@ export function Motion({ cue, mine }: { cue: Cue; mine: boolean }) {
   return (
     <div
       className={'motion ' + (mine ? 'toward-rival' : 'toward-me') + ' fx-' + cue.kind}
+      data-flight={revision}
       aria-hidden="true"
     >
       {played && (
@@ -328,4 +268,4 @@ export function Motion({ cue, mine }: { cue: Cue; mine: boolean }) {
       {effect}
     </div>
   )
-}
+})

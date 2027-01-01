@@ -45,8 +45,8 @@ const wall = `
     float falloff = exp(-.067*p.x*p.x-.069*(p.y-.6)*(p.y-.6));
     float mist = falloff * (1.-ribs) * (1.-beam) * (.82+.35*cloud);
     mist *= smoothstep(-3.9,-.46,p.y);
-    vec3 rgb = vec3(.016,.029,.038) + mist * vec3(.152,.27,.325);
-    rgb += vec3(.154,.204,.216)*light*falloff*(.68+.44*cloud)*smoothstep(-2.7,2.6,p.y);
+    vec3 rgb = vec3(.012,.018,.020) + mist * vec3(.105,.164,.174);
+    rgb += vec3(.134,.167,.158)*light*falloff*(.68+.44*cloud)*smoothstep(-2.7,2.6,p.y);
     gl_FragColor = vec4(rgb,1.);
   }
 `

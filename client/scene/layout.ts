@@ -1,4 +1,5 @@
 export type Mode = 'home' | 'lobby' | 'match'
+export type TableLight = { ready: boolean; focus: 'stock' | 'pile' | null }
 export type CameraPlan = {
   y: number
   z: number
@@ -18,6 +19,7 @@ export type CameraPlan = {
 export const STACK_X = 0.665
 export const STACK_WIDTH = 0.805
 export const STACK_Z = -0.03
+export const stockHeight = (stock: number) => Math.min(0.181, 0.018 + stock * 0.00333)
 export const catDepth = (plan: CameraPlan) => (plan.wide && plan.hero ? -2.21 : -2.08)
 export function cameraPlan(width: number, height: number, mode: Mode): CameraPlan {
   const wide = width > height
@@ -92,9 +94,9 @@ export function project(plan: CameraPlan, x: number, y: number, z: number) {
   const scale = plan.focal / depth
   return { x: plan.cx + x * scale, y: plan.cy - (dy * Math.cos(a) - dz * Math.sin(a)) * scale, scale }
 }
-export function tableMarks(w: number, h: number) {
+export function tableMarks(w: number, h: number, stock?: number) {
   const p = cameraPlan(w, h, 'match')
-  const deck = project(p, -STACK_X, 0.176, STACK_Z)
+  const deck = project(p, -STACK_X, stock === undefined ? 0.176 : stockHeight(stock) + 0.019, STACK_Z)
   const pile = project(p, STACK_X, 0.035, STACK_Z)
   return {
     deck,

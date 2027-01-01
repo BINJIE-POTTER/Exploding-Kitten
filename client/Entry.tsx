@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, Copy, Link2, PencilLine, Plus, Share2, PawPrint } from 'lucide-react'
+import { Check, Copy, Link2, PencilLine, Share2 } from 'lucide-react'
 import { CODE_ALPHABET, ROOM_LENGTH } from '../shared/protocol'
 import { cleanName } from './preferences'
-import { Action, Divider, Modal, IconButton } from './ui'
+import { imageSource } from './assets'
+import { Action, Modal } from './ui'
 
 export function Profile({ name, edit }: { name: string; edit: () => void }) {
   return (
     <button type="button" className="profile" onClick={edit} aria-label={'更改昵称，当前为' + name}>
-      <img src="/mark.svg" alt="" />
+      <img {...imageSource('/mark.svg')} alt="" />
       <span>{name}</span>
       <PencilLine size={13} />
     </button>
@@ -24,33 +25,37 @@ export function Home({
   disabled: boolean
 }) {
   return (
-    <main className="home stage-enter">
+    <main className="home">
       <div className="home-main">
         <div className="wordmark">
           <h1>
             <span className="sr-only">夜局</span>
-            <img alt="" src="/title.svg" />
+            <img alt="" {...imageSource('/title.svg')} />
           </h1>
         </div>
-        <Divider>双人暗牌</Divider>
+        <p className="subtitle">双人暗牌</p>
         <div className="entry-choices">
           <Action onClick={() => create(false)} disabled={disabled}>
-            <Plus />
             创建房间
           </Action>
           <Action tone="ink" onClick={join} disabled={disabled}>
-            <Link2 />
             加入房间
           </Action>
           <button className="practice" onClick={() => create(true)} disabled={disabled}>
-            <PawPrint size={18} />
             单人练习
-            <ArrowRight size={16} />
           </button>
         </div>
       </div>
     </main>
   )
+}
+
+function roomCode(value: string) {
+  const raw = value.match(/[?&]room=([^&#]*)/i)?.[1] ?? value
+  return [...raw.normalize('NFKC').toUpperCase()]
+    .filter((char) => CODE_ALPHABET.includes(char))
+    .slice(0, ROOM_LENGTH)
+    .join('')
 }
 
 export function EntryForm({
@@ -60,6 +65,7 @@ export function EntryForm({
   close,
   working,
   error,
+  clearError,
 }: {
   name: string
   code?: string
@@ -67,59 +73,93 @@ export function EntryForm({
   close: () => void
   working: boolean
   error?: string
+  clearError: () => void
 }) {
   const [nick, setNick] = useState(name),
-    [room, setRoom] = useState(code ?? '')
+    [room, setRoom] = useState(() => roomCode(code ?? ''))
+  const [atEnd, setAtEnd] = useState(true)
   const isJoin = code !== undefined
   const valid = cleanName(nick) !== '' && (!isJoin || room.length === ROOM_LENGTH)
   return (
     <Modal title={isJoin ? '加入房间' : '你的昵称'} onClose={close} variant="entry">
       <form
-        className="scroll-panel"
+        className={'scroll-panel ' + (isJoin ? 'join-form' : 'profile-form')}
+        onInput={error ? clearError : undefined}
         onSubmit={(e) => {
           e.preventDefault()
           if (valid && !working) onSave(cleanName(nick), room)
         }}
       >
         {isJoin && (
-          <label>
-            房间码
-            <input
-              className="code-field"
-              autoComplete="off"
-              autoCapitalize="characters"
-              autoCorrect="off"
-              autoFocus={!code}
-              placeholder="输入六位房间码"
-              value={room}
-              onChange={(e) => {
-                const typed = e.target.value
-                const input = typed.match(/[?&]room=([^&]+)/i)?.[1] ?? typed
-                setRoom(
-                  [...input.toUpperCase()]
-                    .filter((c) => CODE_ALPHABET.includes(c))
-                    .slice(0, ROOM_LENGTH)
-                    .join(''),
-                )
-              }}
-            />
+          <label className="room-field">
+            <span className="field-label">房间码</span>
+            <span className="code-line-input">
+              <input
+                className="code-field"
+                autoComplete="off"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                data-initial-focus={room.length < ROOM_LENGTH || undefined}
+                aria-description="输入六位房间码，也可以粘贴邀请链接"
+                aria-invalid={!!error}
+                value={room}
+                onSelect={({ currentTarget: input }) => {
+                  setAtEnd(input.selectionStart === input.value.length)
+                }}
+                onPaste={(e) => {
+                  // A complete invitation replaces an old code, even if it wasn't selected.
+                  const pasted = roomCode(e.clipboardData.getData('text/plain'))
+                  if (pasted.length !== ROOM_LENGTH) return
+                  e.preventDefault()
+                  setRoom(pasted)
+                  setAtEnd(true)
+                  if (error) clearError()
+                }}
+                onChange={({ currentTarget: input }) => {
+                  const raw = input.value
+                  const next = roomCode(raw)
+                  if (raw !== next) {
+                    // Keep a correction in the middle from moving the caret to the end.
+                    const position = roomCode(raw.slice(0, input.selectionStart ?? raw.length)).length
+                    input.value = next
+                    input.setSelectionRange(position, position)
+                  }
+                  setRoom(next)
+                  setAtEnd(input.selectionStart === next.length)
+                }}
+              />
+              <span className="code-rules" aria-hidden="true">
+                {Array.from({ length: ROOM_LENGTH }, (_, i) => (
+                  <i
+                    key={i}
+                    className={i < room.length ? 'filled' : atEnd && i === room.length ? 'next' : ''}
+                  />
+                ))}
+              </span>
+            </span>
           </label>
         )}
-        <label>
-          昵称
+        <label className="name-field write-line">
+          <span className={isJoin ? 'field-label' : 'sr-only'}>昵称</span>
           <input
-            autoFocus={!isJoin}
+            data-initial-focus={!isJoin || undefined}
             autoComplete="nickname"
             maxLength={12}
+            data-long={nick.length >= 11 || undefined}
             onFocus={(e) => e.currentTarget.select()}
             value={nick}
             onChange={(e) => setNick(e.target.value)}
           />
         </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+        {isJoin && (
+          <div className="entry-status">
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
         )}
         <Action type="submit" disabled={!valid || working}>
           {working ? '入座中…' : isJoin ? '入座' : '保存'}
@@ -129,7 +169,7 @@ export function EntryForm({
   )
 }
 
-export async function copyText(value: string) {
+async function copyText(value: string) {
   try {
     await navigator.clipboard.writeText(value)
     return true
@@ -152,10 +192,11 @@ export async function copyText(value: string) {
 }
 
 export function Invite({ code, close }: { code: string; close: () => void }) {
-  const [origin, setOrigin] = useState(location.origin)
+  const [origin, setOrigin] = useState('')
   const [qr, setQr] = useState('')
   const [feedback, setFeedback] = useState('')
-  const url = origin + '/?room=' + code
+  const [manualCopy, setManualCopy] = useState<'code' | 'link' | null>(null)
+  const url = origin ? origin + '/?room=' + code : ''
   useEffect(() => {
     let current = true
     const timeout = new AbortController()
@@ -163,20 +204,25 @@ export function Invite({ code, close }: { code: string; close: () => void }) {
     const address = fetch('/invite-origin', { signal: timeout.signal })
       .then((r) => r.json())
       .catch(() => null)
-    void Promise.all([address, import('qrcode')])
-      .then(async ([lan, lib]) => {
-        if (!current) return
+      .then((lan) => {
         const root = lan || location.origin
-        setOrigin(root)
-        const image = await lib.default.toDataURL(root + '/?room=' + code, {
-          margin: 2,
+        if (current) setOrigin(root)
+        return root
+      })
+    // The encoder is only used by the host when sharing a room. Start it
+    // alongside LAN discovery, keeping the link usable if it fails.
+    void Promise.all([address, import('qrcode')])
+      .then(async ([root, { default: QRCode }]) => {
+        if (!current) return
+        const image = await QRCode.toDataURL(root + '/?room=' + code, {
+          margin: 4,
           width: 360,
-          color: { dark: '#151219', light: '#ffedc9' },
+          color: { dark: '#151610', light: '#e2cca0' },
         })
         if (current) setQr(image)
       })
       .catch(() => {
-        if (current) setFeedback('也可以把房间码发给朋友')
+        if (current) setFeedback((text) => text || '把房间码或链接发给朋友即可')
       })
     return () => {
       current = false
@@ -184,43 +230,65 @@ export function Invite({ code, close }: { code: string; close: () => void }) {
       timeout.abort()
     }
   }, [code])
-  const copy = async (text: string) => {
-    const copied = await copyText(text)
-    setFeedback(copied ? (text === code ? '已复制房间码' : '已复制邀请链接') : '请长按链接复制')
+  const copy = async (kind: 'code' | 'link') => {
+    const copied = await copyText(kind === 'code' ? code : url)
+    setManualCopy(copied ? null : kind)
+    const item = kind === 'code' ? '房间码' : '邀请链接'
+    setFeedback(copied ? '已复制' + item : '请长按' + item + '复制')
   }
   const share = async () => {
     try {
       await navigator.share({ title: '夜局', text: '来和我玩一局，房间码 ' + code, url })
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') void copy(url)
+      if ((e as Error).name !== 'AbortError') void copy('link')
     }
   }
   return (
     <Modal title="邀请朋友" onClose={close} variant="invite">
       <div className="scroll-panel">
-        <div className="qr">{qr && <img alt="入座二维码" src={qr} />}</div>
-        <div className="code-line">
-          <b>{code}</b>
-          <IconButton label="复制房间码" onClick={() => void copy(code)}>
-            <Copy size={18} />
-          </IconButton>
+        <div className="qr">
+          {qr ? (
+            <img alt="入座二维码" src={qr} className="qr-print" />
+          ) : (
+            <img {...imageSource('/mark.svg')} alt="" className="invite-mark" />
+          )}
         </div>
-        <p>朋友扫码或打开链接即可入座</p>
-        <input
-          className="link"
-          aria-label="邀请链接"
-          readOnly
-          value={url}
-          onFocus={(e) => e.target.select()}
-        />
+        {manualCopy === 'code' ? (
+          <input
+            readOnly
+            className="manual-code"
+            value={code}
+            aria-label="房间码"
+            onFocus={(e) => e.target.select()}
+          />
+        ) : (
+          <button className="code-line" aria-label="复制房间码" onClick={() => void copy('code')}>
+            <b>{code}</b>
+            {feedback === '已复制房间码' ? <Check size={16} /> : <Copy size={16} />}
+          </button>
+        )}
         <p className="copy-status" role="status">
-          {feedback || (origin !== location.origin ? '请连接同一个局域网' : '')}
+          {feedback ||
+            (!qr
+              ? '正在生成二维码…'
+              : origin !== location.origin
+                ? '请连接同一个局域网'
+                : '朋友扫码或打开链接即可入座')}
         </p>
-        <Action disabled={!qr && !feedback} onClick={() => void copy(url)}>
+        <label className="write-line" hidden={manualCopy !== 'link'}>
+          <input
+            className="link"
+            aria-label="邀请链接"
+            readOnly
+            value={url}
+            onFocus={(e) => e.target.select()}
+          />
+        </label>
+        <Action disabled={!url} onClick={() => void copy('link')}>
           {feedback === '已复制邀请链接' ? <Check /> : <Link2 />}复制链接
         </Action>
         {typeof navigator.share === 'function' && (
-          <button className="practice" disabled={!qr && !feedback} onClick={() => void share()}>
+          <button className="practice" disabled={!url} onClick={() => void share()}>
             <Share2 size={17} />
             分享给朋友
           </button>

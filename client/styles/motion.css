@@ -6,10 +6,6 @@
   z-index: 7;
   isolation: isolate;
 }
-.motion.fx-draw,
-.motion.fx-taken {
-  z-index: 5;
-}
 .quick-play {
   position: absolute;
   display: flex;
@@ -41,182 +37,180 @@
     transform: translate(calc(var(--pile-x) - 50vw), 5px) rotateX(45deg) scale(0.63);
   }
 }
-.motion.toward-rival:is(.fx-draw, .fx-taken)::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 80% 25% at 50% var(--table-y), #100916bd 12%, transparent);
-  animation: draw-shade 0.98s ease both;
-}
-@keyframes draw-shade {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  24%,
-  73% {
-    opacity: 1;
-  }
-}
-.flight,
-.shuffle-show > img {
+.draw-flight,
+.taken-away,
+.return-bomb,
+.shuffle-show > span {
   position: absolute;
   width: 100px;
   height: 160px;
   left: -50px;
   top: -80px;
   transform-origin: center;
+}
+.shuffle-show > span {
   opacity: 0;
 }
-.flight {
+.draw-flight,
+.taken-away {
+  visibility: hidden;
+  pointer-events: none;
+}
+.tile .draw-flight {
+  left: calc(50% - 50px);
+  top: calc(50% - 80px);
+  rotate: calc(-1 * var(--angle));
+}
+.tile .draw-flight img:first-child {
+  border-radius: 5%;
+  box-shadow: -3px 7px 11px #020100be;
+}
+.tile.arriving .draw-flight {
+  visibility: visible;
+}
+.taken-away {
+  z-index: 72;
+}
+.draw-flight,
+.taken-away,
+.return-bomb {
   transform-style: preserve-3d;
 }
-.flight img {
+.draw-flight img,
+.taken-away img,
+.return-bomb img {
   inset: 0;
   position: absolute;
   backface-visibility: hidden;
   border-radius: 6%;
-  box-shadow:
-    0 8px 25px #0c040a82,
-    0 0 0 1px #d8b5718c;
+  box-shadow: 0 8px 25px #0c040a82;
 }
-.flight img.back {
+.draw-flight img.back,
+.taken-away img.back,
+.return-bomb img.back {
   transform: rotateY(180deg);
 }
-.card-spark {
-  position: absolute;
-  inset: -4px;
-  border-radius: 6%;
-  border: 1px solid var(--accent, #fed984);
-  backface-visibility: hidden;
-  opacity: 0;
-  animation: spark-card 0.48s cubic-bezier(0.2, 0.78, 0.27, 1) 0.24s forwards;
+.draw-flight img,
+.taken-away img {
+  box-shadow: -3px 11px 15px #060302ad;
 }
-.draw-mark {
-  position: absolute;
-  width: 250%;
-  top: -10px;
-  left: -75%;
-  color: var(--accent, #ffdf8b);
-  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 1px 7px #160b0b);
-  animation: trace-mark 0.54s 0.225s ease-out both;
-}
-.draw-mark path {
-  stroke-dasharray: 1;
-}
-@keyframes trace-mark {
-  0% {
-    opacity: 0;
-    scale: 0.72;
-    stroke-dashoffset: 1;
-  }
-  45% {
-    opacity: 1;
-    scale: 1;
-    stroke-dashoffset: 0;
-  }
-  72% {
-    opacity: 1;
-    scale: 1.04;
-    stroke-dashoffset: 0;
-  }
-  100% {
-    opacity: 0;
-    scale: 1.13;
-    stroke-dashoffset: -1;
-  }
-}
-.spark-defuse {
-  --accent: #b6dacb;
-}
-.spark-vision,
-.spark-moon {
-  --accent: #abcdd3;
-}
-.spark-shuffle,
-.spark-mirror {
-  --accent: #a3c5bd;
-}
-.spark-skip,
-.spark-bell {
-  --accent: #e8c47e;
-}
-.spark-attack,
-.spark-candle {
-  --accent: #e66f4f;
-}
-.spark-hook,
-.spark-raven {
-  --accent: #ccc9b1;
-}
-.spark-veto {
-  --accent: #e58670;
-}
-@keyframes spark-card {
-  0% {
-    opacity: 0;
-    scale: 0.96;
-  }
-  42% {
-    opacity: 0.83;
-    box-shadow: 0 0 18px var(--accent, #efb961);
-  }
-  100% {
-    opacity: 0;
-    scale: 1.23;
-  }
-}
-.miss {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  width: max-content;
-  border: 2px solid #a74227;
-  color: #ab321b;
-  background: #f7dab7e8;
-  border-radius: 5px;
-  text-align: center;
-  rotate: -19deg;
-  line-height: 1.4;
-  font: 34px var(--brush);
-  padding: 0 6px;
-  animation: pop-card 0.25s 0.19s backwards;
+.draw-flight img:last-child,
+.taken-away img:last-child {
+  filter: brightness(0.86) sepia(0.14);
 }
 .shuffle-show {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
 }
-.shuffle-show img {
-  filter: drop-shadow(0 5px 7px #221015a3);
+.shuffle-show i {
+  display: block;
+  position: relative;
+  border-radius: 5%;
+  box-shadow:
+    -1px 2px #8d7047,
+    0 8px 15px #0a0805a6;
+}
+.shuffle-show i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 33% 19% at 50% 50%, #fff5bcaa, #ed9b3f44 51%, transparent),
+    linear-gradient(131deg, #ffdc8db8, transparent 38%);
+  box-shadow: inset 0 2px 1px #ffe0aa91;
+  opacity: 0;
+  animation: catch-light 0.226s ease-in-out;
+  animation-delay: inherit;
+}
+@keyframes catch-light {
+  42% {
+    opacity: 1;
+  }
+}
+.shuffle-halo {
+  position: absolute;
+  translate: -50% -50%;
+  transform: rotate(-5deg) scaleY(0.414);
+  opacity: 0;
+  animation: trace-deck 0.91s 0.18s ease-in-out;
+}
+/* Spin one painted disc in the plane of the table instead of changing
+   the stroke geometry under a blur on every animation tick. */
+.shuffle-halo svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #fac47b;
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 3px #ffa53d);
+  animation: orbit 1.06s 0.1s ease-in-out;
+}
+.shuffle-halo circle {
+  stroke-linecap: round;
+  stroke-dasharray: 19 4 1 43 8 25;
+  vector-effect: non-scaling-stroke;
+}
+.shuffle-halo circle:nth-child(2) {
+  opacity: 0.56;
+  stroke-dasharray: 1 2 11 39 18 29;
+}
+.shuffle-halo circle:last-child {
+  opacity: 0.42;
+  stroke-dasharray: 25 61 3 11;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes trace-deck {
+  from,
+  to {
+    scale: 0.33;
+  }
+  34%,
+  66% {
+    opacity: 0.8;
+    scale: 1;
+  }
+}
+.game:has(.shuffle-show) .stock-fallback {
+  animation: hide-stock var(--shuffle-time) linear;
+}
+@keyframes hide-stock {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  7%,
+  89% {
+    opacity: 0;
+  }
 }
 .vision {
   top: 37.5%;
+  width: max-content;
+  --gap: min(2.2vw, 14px);
   pointer-events: none;
   text-align: center;
 }
 .future {
   display: flex;
-  gap: min(2.2vw, 14px);
+  flex-direction: row-reverse;
+  gap: var(--gap);
   justify-content: center;
 }
 .foresight {
-  width: min(28vw, 15.8dvh, 159px);
+  flex: none;
+  width: min(calc((100vw - 66px - 2 * var(--gap)) / 3), 15.8dvh, 159px);
   aspect-ratio: 5/8;
-  animation: rise-from-stock 0.54s cubic-bezier(0.16, 0.89, 0.38, 1.14) backwards;
-  transform-origin: bottom;
+  transform-style: preserve-3d;
 }
-.foresight:nth-child(2) {
-  translate: 0 -7px;
-}
-.foresight:first-child {
-  rotate: -4deg;
-}
-.foresight:last-child {
-  rotate: 4deg;
-}
-.foresight:only-child {
-  rotate: 0deg;
+.foresight:nth-child(2):not(:last-child) {
+  translate: 0 -4%;
 }
 .flip {
   position: relative;
@@ -224,77 +218,48 @@
   height: 100%;
   width: 100%;
 }
-.local .flip {
-  animation: see 0.57s ease-out backwards;
-}
 .flip img {
   position: absolute;
   inset: 0;
   border-radius: 5%;
   backface-visibility: hidden;
-  box-shadow:
-    0 0 0 1px #ffc97591,
-    0 8px 28px #08050b;
+  box-shadow: 0 8px 28px #08050b;
 }
 .local .reverse {
   transform: rotateY(180deg);
 }
 .top-of-deck {
-  font-size: 13px;
-  color: var(--gold);
-  letter-spacing: 0.13em;
-  text-shadow: 0 1px 4px black;
   position: absolute;
-  left: 50%;
-  translate: -50%;
-  white-space: nowrap;
-  bottom: -35px;
-  animation: appear 0.31s 0.43s backwards;
+  inset: 0 -24px;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  color: var(--gold);
+  text-shadow: 0 1px 4px black;
+}
+.top-of-deck span {
+  animation: fade-in 80ms ease-out backwards;
+}
+.vision.gathering .top-of-deck {
+  opacity: 0;
+  transition: opacity 80ms ease-out;
 }
 .vision.away {
   top: calc(var(--rival-y) + 1.8dvh);
 }
 .vision.away .foresight {
   width: min(7.15dvh, 15vw);
-  animation-name: rise-away;
-}
-@keyframes rise-from-stock {
-  from {
-    opacity: 0.05;
-    translate: -14vw 3dvh;
-    scale: 0.5;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes rise-away {
-  from {
-    opacity: 0.05;
-    translate: -4vw 13dvh;
-    scale: 1.1;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes see {
-  0%,
-  22% {
-    transform: perspective(650px) rotateY(180deg);
-  }
-  100% {
-    transform: perspective(650px) rotateY(0);
-  }
 }
 .threat {
   width: var(--view-w);
   rotate: -5deg;
-  filter: drop-shadow(0 0 24px #f64e2896);
-  animation: pop-card 0.25s ease-out both;
+  border-radius: 6%;
+  box-shadow: 0 0 36px #f64e2896;
 }
 .threat img {
-  animation: alarm 0.94s ease-in-out infinite;
+  animation: alarm 0.94s var(--bomb-delay, 0ms) ease-in-out infinite;
 }
 .threat i {
   position: absolute;
@@ -523,7 +488,8 @@
 .cut {
   width: var(--view-w);
   aspect-ratio: 5/8;
-  top: 42%;
+  top: var(--center);
+  rotate: -5deg;
 }
 .cut .half {
   position: absolute;
@@ -625,7 +591,7 @@
   isolation: isolate;
 }
 .blast > img {
-  animation: ignite 0.37s ease-in both;
+  animation: ignite 0.37s var(--bomb-delay) ease-in both;
 }
 .blast > i,
 .blast > b {
@@ -635,21 +601,31 @@
   translate: -50% -50%;
   border-radius: 50%;
   aspect-ratio: 1;
+  opacity: 0;
   pointer-events: none;
 }
 .blast > i {
   width: 104vmax;
   background: radial-gradient(#fffbd8 3%, #ffba4d 13%, #ec5220 32%, #831823 49%, transparent 70%);
-  animation: fireball 1.18s 0.17s cubic-bezier(0.13, 0.61, 0.28, 1) both;
+  animation: fireball 1.18s calc(var(--bomb-delay) + 0.17s) cubic-bezier(0.13, 0.61, 0.28, 1) forwards;
 }
 .blast > b {
   width: 55vmax;
   border: 2.5dvh solid #ffdf91;
   filter: blur(3px);
-  animation: shock 0.81s 0.19s both;
+  animation: shock 0.81s calc(var(--bomb-delay) + 0.19s) forwards;
+}
+.phase-over .rack {
+  pointer-events: none;
+  animation: leave-table 225ms ease-in calc(var(--bomb-delay) + 0.17s) forwards;
+}
+@keyframes leave-table {
+  to {
+    opacity: 0;
+  }
 }
 .blast .sparks {
-  --late: 0.27s;
+  --late: calc(var(--bomb-delay) + 0.27s);
   --speed: 1.07s;
   scale: 3.2;
 }
@@ -668,8 +644,8 @@
 }
 @keyframes ignite {
   0% {
-    scale: 0.5;
-    rotate: -13deg;
+    scale: 1;
+    rotate: -5deg;
   }
   72% {
     scale: 1.13;
@@ -719,11 +695,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .motion:not(.fx-draw, .fx-taken) {
-    display: none;
-  }
-  .card-spark,
-  .draw-mark,
+  .motion,
   .threat i {
     display: none;
   }
@@ -739,7 +711,7 @@
     top: 34%;
   }
   .top-of-deck {
-    bottom: -23px;
-    font-size: 11px;
+    inset-inline: -21px;
+    font-size: 13px;
   }
 }

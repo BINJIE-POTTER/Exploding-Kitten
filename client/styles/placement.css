@@ -1,0 +1,298 @@
+/* Keep the cut in the light over the table. Only the player returning the
+   bomb sees this layer, and moving the slider never sends a game command. */
+.placement {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  background: radial-gradient(ellipse at 50% 50%, #26191188, #040707eb 68%);
+  animation: fade-in 185ms ease-out;
+  overflow-y: auto;
+  --headroom: calc(var(--top) + 42px);
+  padding: var(--headroom) env(safe-area-inset-right) var(--base) env(safe-area-inset-left);
+}
+.place-content {
+  --reach: 12px;
+  width: min(96%, 354px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: clamp(var(--reach), 2.3dvh, 24px);
+  animation: fade-in 190ms ease-out;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+.placement.returning {
+  pointer-events: none;
+  animation: put-away 145ms ease-in forwards;
+}
+.placement.returning :is(.bomb-slot, .only-slot img) {
+  visibility: hidden;
+}
+@keyframes put-away {
+  to {
+    opacity: 0;
+  }
+}
+.place-content h2 {
+  color: var(--cream);
+  font: 580 clamp(22px, 3.25dvh, 29px)/1.25 var(--copy);
+  letter-spacing: 0.08em;
+}
+.place-content p {
+  color: var(--dim);
+  font-size: 14px;
+  margin-top: 6px;
+}
+.only-slot {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  color: var(--gold);
+}
+.only-slot img {
+  width: min(33vw, 19dvh);
+  rotate: -6deg;
+  filter: drop-shadow(0 7px 10px #0009);
+}
+.deck-cut {
+  /* Only the two exposed backs extend beyond the regular card spacing.
+     Reserve that overhang on both ends so the slider stays centred. */
+  --cap: clamp(28px, 5dvh, 40px);
+  --room: clamp(74px, min(36dvh, 100dvh - 352px - var(--headroom) - var(--base)), 348px);
+  --travel: min(var(--room), calc(var(--layers) * var(--cap)));
+  --step: calc(var(--travel) / var(--layers));
+  --gap: calc(58px + var(--step));
+  --overhang: calc(var(--cap) - var(--step));
+  --opening: calc(var(--gap) + var(--overhang));
+  position: relative;
+  width: 100%;
+  height: calc(var(--travel) + var(--gap) + 2 * var(--overhang));
+  isolation: isolate;
+  container-type: inline-size;
+  touch-action: none;
+}
+.deck-cut::before {
+  content: '';
+  position: absolute;
+  inset: 0 6% -9%;
+  background: radial-gradient(ellipse closest-side, #000b 60%, transparent);
+}
+.deck-cut:has(.cut-stack i:only-child) {
+  --cap: 64px;
+}
+.cut-stack {
+  position: absolute;
+  isolation: isolate;
+  inset: var(--overhang) 19% auto;
+  display: flex;
+  flex-direction: column;
+  height: var(--travel);
+}
+.cut-stack i {
+  --edge: #856d4e;
+  flex: 1;
+  position: relative;
+}
+.cut-stack i:nth-child(2n) {
+  --edge: #65543c;
+  left: 1px;
+}
+.cut-stack i:nth-child(3n) {
+  --edge: #98825a;
+  left: -1px;
+}
+.cut-stack i:nth-child(5n) {
+  --edge: #c6a574;
+  left: 1.5px;
+}
+.cut-stack .below {
+  transform: translateY(var(--opening));
+}
+/* On a deep cut only the two exposed cards need their backs painted. The
+   inner layers still have one visible paper edge per card. */
+.cut-stack.dense i + i:not(.below),
+.cut-stack.dense .below + .below {
+  --back: none;
+  background: linear-gradient(90deg, #241b15ad, #170e091a 29%, #cd9d5f19 62%, #1b110a7d), #382a1e;
+}
+/* Use the same decoded print as the table. A 2D trapezoid keeps its
+   front corners on the paper edge even when WebKit flattens 3D layers. */
+.cut-stack i::before {
+  --shade: linear-gradient(90deg, #080a0aeb, #14120fbd);
+  content: var(--back, '');
+  position: absolute;
+  inset: auto 0 calc((var(--cap) - 62cqi) / 2);
+  margin-inline: auto;
+  transform: rotate(90deg);
+  width: var(--cap);
+  height: 62cqi;
+  clip-path: polygon(0 7%, 0 93%, 100% 100%, 100% 0);
+  background:
+    var(--shade),
+    var(--print) center / 100% 100% no-repeat #171611;
+}
+.cut-stack i:first-child::before,
+.cut-stack i:not(.below) + .below::before {
+  --shade: linear-gradient(90deg, #38230938, transparent 68%, #0b080675);
+}
+.cut-stack i::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(1px, calc(var(--step) * 0.36), 2.3px);
+  border-radius: 1px;
+  background:
+    linear-gradient(93deg, #1e1713b5, #37211429 19%, #ffd69416 44%, #51381c47 72%, #1a100cbe),
+    var(--edge);
+  box-shadow: 0 1px 2px #020203bc;
+}
+.cut-stack.dense i::after {
+  opacity: 0.73;
+  box-shadow: 0 1px #130d0a99;
+}
+.bomb-slot {
+  position: absolute;
+  top: var(--overhang);
+  width: 100%;
+  height: var(--gap);
+  transform: translateY(calc(var(--depth) * var(--travel)));
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  pointer-events: none;
+}
+/* Grid centres the full print before the single 2D projection. Do not
+   combine independent translate with perspective on this image in iOS. */
+.bomb-slot img {
+  width: 42.5%;
+  border-radius: 4%;
+  transform: rotate(88deg) scaleX(0.3);
+  box-shadow:
+    5px 0 #4d1509,
+    11px 0 24px #d24318b8;
+}
+.depth-marker {
+  position: absolute;
+  width: 13%;
+  left: 0;
+  color: #ffda9e;
+  text-shadow: 0 0 12px #fc81317a;
+  font-size: min(21px, 6cqi);
+  font-variant-numeric: lining-nums tabular-nums;
+  opacity: 0;
+  transition: opacity 155ms ease-out;
+}
+.deck-cut[data-dragging] .depth-marker {
+  opacity: 1;
+  transition-duration: 70ms;
+}
+.depth-marker[data-side='right'] {
+  left: auto;
+  right: 0;
+}
+.deck-cut input {
+  position: absolute;
+  /* Extra touch area above and below the visible stack. */
+  inset: calc(-1 * var(--reach)) 0;
+  width: 100%;
+  height: calc(100% + 2 * var(--reach));
+  margin: 0;
+  opacity: 0;
+  cursor: ns-resize;
+  writing-mode: vertical-lr;
+  direction: ltr;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: none;
+}
+/* Match the slider's travel to the centres of the first and last gaps. */
+.deck-cut input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: calc(var(--gap) + 2 * (var(--reach) + var(--overhang)));
+  width: 100%;
+}
+.deck-cut input::-moz-range-thumb {
+  border: 0;
+  height: calc(var(--gap) + 2 * (var(--reach) + var(--overhang)));
+  width: 100%;
+}
+.deck-cut:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.depth-step {
+  display: grid;
+  grid-template-columns: 0.65fr 1.1fr 1.1fr 0.65fr;
+  align-items: center;
+  width: 100%;
+  font-size: 14px;
+  color: var(--gold);
+}
+.depth-step button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  min-width: 44px;
+  height: 44px;
+}
+.depth-step svg {
+  width: 16px;
+  height: 16px;
+}
+.depth-step output {
+  grid-column: 1 / -1;
+  height: 38px;
+  line-height: 38px;
+  font-size: 17px;
+  font-weight: 530;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+  color: var(--cream);
+}
+.place-content .action {
+  width: clamp(143px, 20dvh, 189px);
+}
+@media (max-width: 365px), (max-height: 500px) {
+  .depth-step output {
+    font-size: 15px;
+    height: 32px;
+    line-height: 32px;
+  }
+}
+@media (max-height: 550px) and (orientation: portrait) {
+  .place-content {
+    --reach: 8px;
+    row-gap: 8px;
+  }
+  .deck-cut {
+    --cap: 25px;
+    --room: max(62px, 100dvh - 318px - var(--headroom) - var(--base));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .placement {
+    padding-top: max(32px, var(--top));
+  }
+  .place-content {
+    width: min(96%, 632px);
+    grid-template-columns: minmax(0, 1fr) minmax(274px, 1.05fr);
+    align-items: center;
+    gap: 14px 8px;
+  }
+  .deck-cut,
+  .only-slot {
+    grid-row: 1 / 4;
+  }
+  .deck-cut {
+    --cap: 28px;
+    --gap: calc(52px + var(--step));
+    --room: clamp(86px, 100dvh - 178px, 258px);
+  }
+  .only-slot img {
+    width: 27dvh;
+  }
+}

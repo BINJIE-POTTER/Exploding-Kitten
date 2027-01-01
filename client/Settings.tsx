@@ -5,10 +5,14 @@ import {
   CARDS,
   CATS,
   MAX_COPIES,
+  PLAYER_COUNT,
   TITLES,
   configError,
+  deckCapacity,
   initialConfig,
+  maximum,
   minimum,
+  startingStock,
   totalCards,
   type Card,
   type Config,
@@ -31,12 +35,16 @@ interface SettingsProps {
 function Count({
   name,
   min,
+  max,
+  atCapacity,
   values,
   onSet,
   move,
 }: {
   name: string
   min: number
+  max: number
+  atCapacity: boolean
   values: number[]
   onSet: (v: number) => void
   move: (by: number) => void
@@ -54,6 +62,8 @@ function Count({
       </button>
       <input
         aria-label={name + '张数'}
+        aria-description={`${min} 至 ${max} 张`}
+        aria-invalid={values.some((n) => !Number.isInteger(n) || n < min || n > max)}
         type="text"
         autoComplete="off"
         inputMode="numeric"
@@ -64,7 +74,7 @@ function Count({
           if (e.key === 'Enter') e.currentTarget.blur()
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault()
-            move(e.key === 'ArrowUp' ? 1 : -1)
+            if (e.key === 'ArrowDown' || !atCapacity) move(e.key === 'ArrowUp' ? 1 : -1)
           }
         }}
         onChange={(e) => {
@@ -76,7 +86,7 @@ function Count({
       />
       <button
         type="button"
-        disabled={values.every((n) => n >= MAX_COPIES)}
+        disabled={atCapacity || values.every((n) => n >= max)}
         aria-label={'增加' + name}
         onClick={() => move(1)}
       >
@@ -95,6 +105,7 @@ export function Settings({ config, onClose, onSave, label = '保存设置' }: Se
   const error = configError(next)
   const absent = CATS.some((c) => counts[c] === 0)
   const total = totalCards(next)
+  const limit = deckCapacity()
   const toggle = (name: string) =>
     setOpen((a) => (a.includes(name) ? a.filter((s) => s !== name) : [...a, name]))
 
@@ -108,6 +119,8 @@ export function Settings({ config, onClose, onSave, label = '保存设置' }: Se
       set(updated)
     }
     const min = minimum(ids[0])
+    const max = maximum(ids[0])
+    const added = ids.filter((key) => key !== 'hand' && valuesToShow[key] < max).length
     const text = (
       <>
         <span className="mini-pack">
@@ -146,12 +159,12 @@ export function Settings({ config, onClose, onSave, label = '保存设置' }: Se
           <Count
             name={name}
             min={min}
+            max={max}
+            atCapacity={added > 0 && total + added > limit}
             values={values}
             onSet={(v) => change(() => v)}
             move={(delta) =>
-              change((n) =>
-                !Number.isInteger(n) ? min : Math.min(MAX_COPIES, Math.max(min, n + delta)),
-              )
+              change((n) => (!Number.isInteger(n) ? min : Math.min(max, Math.max(min, n + delta))))
             }
           />
         ) : (
@@ -181,27 +194,18 @@ export function Settings({ config, onClose, onSave, label = '保存设置' }: Se
       }
     >
       <div className="scroll-panel">
-        <div className="setting-intro">
-          <div className="trio">
-            <CardImage id="defuse" />
-            <CardImage id="back" />
-            <CardImage id="moon" />
-          </div>
-          <div>
-            <h3>双人牌局</h3>
-            <p>共用一个摸牌堆和一个弃牌堆</p>
-          </div>
-        </div>
-        <section className="count-set accent">{row(['hand'], '每人起手', '包含 1 张拆解')}</section>
+        <section>
+          {row(['hand'], '每人起手', `${minimum('hand')}–${maximum('hand')} 张，含拆解`)}
+        </section>
         <h4 className="section-line">特殊牌</h4>
-        <section className="count-set">
-          {row(['bomb'], '炸弹', '至少 1 张')}
-          {row(['defuse'], '拆解', '两人各保底 1 张')}
+        <section>
+          {row(['bomb'], '炸弹', `${minimum('bomb')}–${maximum('bomb')} 张`)}
+          {row(['defuse'], '拆解', `${minimum('defuse')}–${maximum('defuse')} 张，各发 1 张`)}
         </section>
         <h4 className="section-line">其余牌组</h4>
-        <section className="count-set">
-          {row(ACTIONS, '功能牌', '6 种 · 每种张数')}
-          {row(CATS, '猫牌', '5 种 · 每种张数')}
+        <section>
+          {row(ACTIONS, '功能牌', `${ACTIONS.length} 种 · 各 0–${MAX_COPIES} 张`)}
+          {row(CATS, '猫牌', `${CATS.length} 种 · 各 0–${MAX_COPIES} 张`)}
         </section>
         <p className="fine">点击牌组名称可{onSave ? '单独调整' : '查看'}每种牌。</p>
       </div>
@@ -213,13 +217,13 @@ export function Settings({ config, onClose, onSave, label = '保存设置' }: Se
         )}
         <div className="totals" aria-live="polite">
           <span>
-            总牌数 <strong>{Number.isInteger(total) ? total : '—'}</strong>
+            总牌数 <strong>{Number.isInteger(total) ? total : '—'}</strong> / {limit}
           </span>
           <span>
-            发出 <strong>{Number.isInteger(hand) ? hand * 2 : '—'}</strong>
+            发出 <strong>{Number.isInteger(hand) ? hand * PLAYER_COUNT : '—'}</strong>
           </span>
           <span>
-            摸牌堆剩 <strong>{!error ? total - 2 * hand : '—'}</strong>
+            摸牌堆剩 <strong>{!error ? startingStock(next) : '—'}</strong>
           </span>
         </div>
         {onSave && (

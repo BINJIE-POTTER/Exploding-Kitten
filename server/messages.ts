@@ -1,9 +1,11 @@
 import { z } from 'zod'
-import { CARDS, HAND_CARDS, MAX_COPIES } from '../shared/cards'
+import { CARDS, HAND_CARDS, MAX_COPIES, MAX_HAND, configError } from '../shared/cards'
 import { CODE_ALPHABET, ROOM_LENGTH, type ClientMessage } from '../shared/protocol'
 
 const number = z.int().min(0).max(MAX_COPIES)
-const config = z.strictObject({ hand: number, counts: z.record(z.enum(CARDS), number) })
+const config = z
+  .strictObject({ hand: z.int().min(1).max(MAX_HAND), counts: z.record(z.enum(CARDS), number) })
+  .refine((value) => configError(value) === null)
 const name = z
   .string()
   .trim()
@@ -17,7 +19,7 @@ const code = z
   .length(ROOM_LENGTH)
   .refine((s) => [...s].every((c) => CODE_ALPHABET.includes(c)))
 const card = z.enum(HAND_CARDS)
-const move = z.union([
+const move = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['draw', 'pass', 'seen', 'defuse', 'veto', 'resign']) }),
   z.strictObject({ type: z.literal('play'), cards: z.array(card).min(1).max(5) }),
   z.strictObject({ type: z.enum(['name', 'recover']), card }),

@@ -1,16 +1,25 @@
 import { useState } from 'react'
-import { ACTIONS, CATS, TITLES, type Card } from '../shared/cards'
+import { ACTIONS, CATS, EFFECT_NAMES, TITLES, type Card } from '../shared/cards'
+import { REPLY_MS } from '../shared/protocol'
 import { DETAILS, CardImage } from './art'
 import { Modal } from './ui'
 
 const combos: [Card[], string, string][] = [
-  [['candle', 'candle'], '盲抽', '两张同名猫。选对手的一张牌背，拿走它。'],
+  [
+    ['candle', 'candle'],
+    EFFECT_NAMES.blind,
+    '打出两张一样的猫牌，从对方手里抽走一张。选的时候只能看到牌背。',
+  ],
   [
     ['shuffle', 'shuffle', 'shuffle'],
-    '点名',
-    '三张同名牌。指定一种手牌，有就拿一张。猜错也会消耗三张。',
+    EFFECT_NAMES.name,
+    '打出三张一样的牌，再选一个牌名。对方有，你就拿走一张。猜错了，这三张就白出了。',
   ],
-  [[...CATS], '取回', '五种猫各一张。从共享弃牌中任选一张，包括刚打出的猫和对方用过的拆解。'],
+  [
+    [...CATS],
+    EFFECT_NAMES.recover,
+    '五种猫牌各出一张，从弃牌堆里拿回一张。刚出的猫牌、对方用过的「拆解」都能拿。',
+  ],
 ]
 
 export function Guide({ close }: { close: () => void }) {
@@ -31,23 +40,18 @@ export function Guide({ close }: { close: () => void }) {
               <CardImage id="bomb" />
               <CardImage id="defuse" />
             </div>
-            <h3>灯灭之前，留一张拆解。</h3>
+            <h3>摸到炸弹怎么办？</h3>
             <p>
-              双方起手各含一张拆解。摸到炸弹又没有拆解，你就输了。有拆解时，消耗一张并把炸弹秘密放回任意位置，结束本回合。
+              开局每人有一张「拆解」。摸到炸弹时，点「拆解」，上下拖动炸弹选位置，也可以一张一张微调。点「放回」后，只有你知道炸弹在哪儿。手里没有「拆解」就输了。
             </p>
-            <h4 className="section-line">轮到你</h4>
-            <p>可以连续出牌，也可以直接摸一张结束回合。手牌没有上限，空手仍可摸牌。</p>
-            <p>
-              被攻击要走两回合。摸牌、拆解或跳过只完成一个回合。立即反击会把剩余回合再加二交给对手。
-            </p>
-            <h4 className="section-line">打断对手</h4>
-            <p>
-              有否决牌时，你有五秒选择否决或放行，也能反制对方的否决。没有否决牌就自动放行。摸牌、炸弹、拆解和放回无法阻止。
-            </p>
-            <h4 className="section-line">指尖选牌</h4>
-            <p>
-              轻点选中，或横滑后松手选落点。同一叠多点几次就能多选。点桌上的牌可退回，确认后才会打出。长按可查阅牌效。
-            </p>
+            <h4 className="section-line">轮到你了</h4>
+            <p>可以连着出牌，也可以一张都不出。点「摸牌」，摸一张就结束这个回合。</p>
+            <h4 className="section-line">怎么选牌</h4>
+            <p>轻点发光的牌，或滑到牌上松手。长按看用法，连点同一叠能选多张。</p>
+            <p>单张再点一次就能取消。弯箭头撤回最后一张，× 全部撤回。</p>
+            <h4 className="section-line">怎么拦住对方</h4>
+            <p>点「否决」让对方刚出的牌失效。对方再出一张「否决」，原来的牌就又生效了。</p>
+            <p>你有 {REPLY_MS / 1000} 秒决定。不想拦就点「继续」。没有「否决」或超时会自动继续。</p>
           </div>
         ) : tab === 1 ? (
           <div className="guide-cards">
@@ -65,7 +69,7 @@ export function Guide({ close }: { close: () => void }) {
                 <CardImage key={c} id={c} />
               ))}
             </div>
-            <p>五种猫牌只能组合使用。</p>
+            <p>猫牌不能单出。点「组合」看怎么凑。</p>
           </div>
         ) : (
           <div className="guide-combos">
@@ -80,7 +84,7 @@ export function Guide({ close }: { close: () => void }) {
                 <p>{detail}</p>
               </article>
             ))}
-            <p>组合只触发组合效果。对手空手时无法盲抽或点名。取到的牌可立即使用。</p>
+            <p>三张「洗牌」一起出，只会点名，不会洗牌。对方没牌时，不能抽取或点名。</p>
           </div>
         )}
       </div>

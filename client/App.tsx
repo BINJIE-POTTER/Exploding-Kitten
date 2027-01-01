@@ -1,4 +1,14 @@
-import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  type ComponentType,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import {
   BookOpen,
   Ellipsis,
@@ -9,37 +19,45 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { other, type Config } from '../shared/cards'
-import { type RoomView } from '../shared/protocol'
+import { isLive, RECONNECT_MS, type RoomView } from '../shared/protocol'
+import { useCountdown } from './countdown'
 import { Home, Invite, Profile, EntryForm } from './Entry'
 import { Guide } from './Guide'
 import { Lobby } from './Lobby'
 import { Settings } from './Settings'
-import { Action, IconButton, Modal, Notice } from './ui'
+import { Action, IconButton, Modal, Notice, dismissModal, reopenModal } from './ui'
 import { myName, keep, readConfig } from './preferences'
 import { session, invitedCode } from './session'
-import { isMuted, roomSound, setMuted, soundFor } from './audio'
+import { isMuted, roomSound, setMuted, soundFor, warmAudio } from './audio'
 import { Play } from './game/Play'
-import { SceneBoundary, Still } from './scene/Still'
+import { usePlayback } from './game/playback'
+import { prepareArtwork } from './assets'
+import { SceneBoundary, loadStill } from './scene/Still'
+import type { StageProps } from './scene/Stage'
+import type { TableLight } from './scene/layout'
 
-const Stage = lazy(() => import('./scene/Stage'))
+const Stage = lazy<ComponentType<StageProps>>(async () => {
+  const [scene] = await Promise.all([
+    typeof WebGL2RenderingContext === 'undefined'
+      ? loadStill()
+      : import('./scene/Stage').catch(loadStill),
+    prepareArtwork(),
+    Promise.resolve().then(warmAudio),
+  ])
+  return scene
+})
 type Sheet = 'profile' | 'join' | 'invite' | 'settings' | 'guide' | 'menu' | 'resign' | null
 
 function Pause({ room, offset, offline }: { room: RoomView | null; offset: number; offline: boolean }) {
-  const [now, setNow] = useState(Date.now)
   const [leaving, confirm] = useState(false)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 400)
-    return () => clearInterval(timer)
-  }, [])
-  const until = room?.reconnectBy
+  const until = !offline && room?.reconnectBy ? room.reconnectBy + offset : null
+  const seconds = useCountdown(until, RECONNECT_MS)
   return (
     <div className="pause" role="status">
       <div>
         <div className="pulse-eye" />
         <h2>{offline ? '正在重连' : '等待对方回来'}</h2>
-        {until && !offline && (
-          <p>牌局已暂停 · {Math.max(0, Math.ceil((until - now + offset) / 1000))} 秒</p>
-        )}
+        {until !== null && <p>牌局已暂停 · {seconds} 秒</p>}
         {offline && !leaving && (
           <button className="text-btn" onClick={session.reconnect}>
             重新连接
@@ -66,25 +84,63 @@ function Pause({ room, offset, offline }: { room: RoomView | null; offset: numbe
 }
 
 export default function App() {
+  const root = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+  const onReady = useCallback(() => setReady(true), [])
+  useLayoutEffect(() => {
+    if (ready) document.getElementById('boot')?.remove()
+  }, [ready])
   const frame = useSyncExternalStore(session.subscribe, session.snapshot)
-  const { room, status, cue, notice, pending } = frame
+  const { clips, animating, exploding, fanSize } = usePlayback(frame, root, ready)
+  const { room, status, notice, pending } = frame
+  const cue = frame.cue ?? clips.at(-1)?.cue
   const game = room?.game
-  const inMatch = !!game && game.phase.kind !== 'over'
+  const inMatch = isLive(game)
   const [name, setName] = useState(myName)
   const [config, setConfig] = useState(readConfig)
   const [muted, mute] = useState(isMuted)
-  const [sheet, open] = useState<Sheet>(() => (invitedCode && status === 'home' ? 'join' : null))
+  const [sheet, setSheet] = useState<Sheet>(() => (invitedCode && status === 'home' ? 'join' : null))
+  const [closing, freeze] = useState<{ working: boolean; error?: string }>()
+  const open = (next: Sheet) => {
+    if (next && next === sheet && closing) reopenModal(root.current)
+    freeze(undefined)
+    setSheet(next)
+  }
+  const menuSize = useRef<DOMRect | undefined>(undefined)
+  const fromMenu = (next: 'guide' | 'settings' | 'resign') => {
+    menuSize.current = root.current?.querySelector('.plate-menu .paper-skin')?.getBoundingClientRect()
+    open(next)
+  }
+  useLayoutEffect(() => {
+    // Reuse the previous sheet's footprint instead of exposing the table
+    // between the native menu closing and its replacement opening.
+    const before = menuSize.current
+    if (!before) return
+    menuSize.current = undefined
+    const dialog = root.current?.querySelector<HTMLDialogElement>('.modal[open]')
+    if (!dialog) return
+    const after = dialog.getBoundingClientRect()
+    dialog.style.setProperty('--from-x', String(before.width / after.width))
+    dialog.style.setProperty('--from-y', String(before.height / after.height))
+    dialog.dataset.replacing = 'true'
+  }, [sheet])
   const [code, setCode] = useState(invitedCode)
-  const [finish, setFinish] = useState(false)
+  const lightRef = useRef<((value: TableLight) => void) | null>(null)
+  const setTableLight = useCallback((value: TableLight) => lightRef.current?.(value), [])
   const busy = pending || status === 'joining' || status === 'reconnecting'
-  const showGame = !!game && (inMatch || !finish)
+  const showGame = !!game && (inMatch || exploding)
   const mode = showGame ? 'match' : room ? 'lobby' : 'home'
   const rival = room?.players[other(room.me)]
   const paused = status === 'reconnecting' || (!!room?.reconnectBy && inMatch)
   const reaction =
     game?.phase.kind === 'reply' && room && game.phase.responder === room.me ? room.revision : null
+  const dismiss = () => {
+    if (closing) return
+    freeze({ working: busy || (sheet === 'join' && !!room), error: notice })
+    dismissModal(root.current, () => open(null))
+  }
   const close = () => {
-    open(null)
+    dismiss()
     if (!room) session.home()
   }
   const leave = () => session.send({ type: 'leave' })
@@ -114,7 +170,7 @@ export default function App() {
   )
 
   useEffect(() => {
-    if (cue) soundFor(cue)
+    if (cue) soundFor(cue, game?.stockSize)
   }, [cue])
   useEffect(() => {
     roomSound(inMatch && !paused)
@@ -127,37 +183,45 @@ export default function App() {
       keep('config', hostConfig)
     }
   }, [hostConfig])
-  useEffect(() => {
-    if (room || !invitedCode) open(null)
+  useLayoutEffect(() => {
+    if (room && sheet === 'join') dismiss()
+    else if (room || !invitedCode) open(null)
   }, [room?.code, room?.round])
-  useEffect(() => {
-    if (rival) open((s) => (s === 'invite' ? null : s))
+  useLayoutEffect(() => {
+    if (rival && sheet === 'invite') dismiss()
   }, [rival?.name])
   useEffect(() => {
     if (reaction || paused) open(null)
   }, [reaction, paused])
-  useEffect(() => {
-    if (!game || inMatch) {
-      setFinish(false)
-      return
-    }
-    open(null)
-    const ms =
-      game.phase.kind === 'over' &&
-      game.phase.reason === 'explosion' &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 1750
-        : 180
-    const timer = setTimeout(() => setFinish(true), ms)
-    return () => clearTimeout(timer)
+  useLayoutEffect(() => {
+    if (game?.phase.kind === 'over' && sheet) dismiss()
   }, [game?.phase.kind])
+  const scene = (
+    <SceneBoundary mode={mode} onReady={onReady}>
+      <Suspense fallback={null}>
+        <Stage
+          mode={mode}
+          fanSize={fanSize}
+          room={room}
+          cue={cue}
+          lightRef={lightRef}
+          onReady={onReady}
+          covered={(!!sheet && !closing) || paused}
+        />
+      </Suspense>
+    </SceneBoundary>
+  )
+  const className = 'app ' + mode + '-mode'
+  // Do not mount controls or an auto-focused invite over a half-drawn scene.
+  if (!ready)
+    return (
+      <div ref={root} className={className} aria-busy="true">
+        {scene}
+      </div>
+    )
   return (
-    <div className={'app ' + mode + '-mode'}>
-      <SceneBoundary mode={mode}>
-        <Suspense fallback={<Still mode={mode} />}>
-          <Stage mode={mode} room={room} cue={cue} />
-        </Suspense>
-      </SceneBoundary>
+    <div ref={root} className={className}>
+      {scene}
       <div className="shade" aria-hidden="true" />
       <header className="topbar">
         {!room ? (
@@ -173,7 +237,7 @@ export default function App() {
         <div className="tools">
           {audio}
           {showGame ? (
-            <IconButton label="牌局菜单" onClick={() => open('menu')}>
+            <IconButton label="牌局菜单" disabled={!inMatch} onClick={() => open('menu')}>
               <Ellipsis />
             </IconButton>
           ) : (
@@ -205,7 +269,11 @@ export default function App() {
           key={room.round}
           room={room}
           game={game}
-          blocked={busy || !!sheet || paused}
+          blocked={busy || (!!sheet && !closing) || paused}
+          animating={animating}
+          fanSize={fanSize}
+          clips={clips}
+          onTableLight={setTableLight}
           cue={cue}
           offset={frame.offset}
           guide={() => open('guide')}
@@ -219,13 +287,15 @@ export default function App() {
           leave={leave}
         />
       )}
-      {(sheet === 'profile' || sheet === 'join') && !room && (
+      {(sheet === 'profile' || sheet === 'join') && (
         <EntryForm
+          key={sheet}
           name={name}
           code={sheet === 'join' ? code : undefined}
           close={close}
-          working={busy}
-          error={notice}
+          working={closing?.working ?? busy}
+          error={closing ? closing.error : notice}
+          clearError={session.clear}
           onSave={(nick, id) => {
             setName(nick)
             keep('name', nick)
@@ -249,15 +319,15 @@ export default function App() {
             <p className="fine">
               {rival?.bot ? '单人练习' : '房间 ' + room.code} · 第 {room.round} 局
             </p>
-            <button onClick={() => open('guide')}>
+            <button onClick={() => fromMenu('guide')}>
               <BookOpen />
               玩法
             </button>
-            <button onClick={() => open('settings')}>
+            <button onClick={() => fromMenu('settings')}>
               <SlidersHorizontal />
               本局牌组
             </button>
-            <button className="danger-ink" onClick={() => open('resign')}>
+            <button className="danger-ink" onClick={() => fromMenu('resign')}>
               <LogOut />
               认输
             </button>

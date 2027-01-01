@@ -6,18 +6,20 @@ import {
   NORMAL,
   configError,
   countOf,
+  deckCapacity,
   effectOf,
   initialConfig,
   other,
+  startingStock,
   totalCards,
   type Card,
   type InHand,
   type Seat,
 } from '../shared/cards'
 import { actor, type Move } from '../shared/protocol'
-import { advance, deal, project, publicCue, RuleError, type Match } from '../server/game'
+import { advance, deal, dealCards, project, publicCue, RuleError, type Match } from '../server/game'
 import { Rival } from '../server/bot'
-import { closest, openSlots, positionSlots, selectNext } from '../client/game/select'
+import { closest, combinationHint, openSlots, positionSlots, selectNext } from '../client/game/select'
 
 function seed(value: number) {
   return (limit: number) => {
@@ -64,13 +66,19 @@ test('custom deck conservation, exact minimum and impossible openings', () => {
   const rng = seed(152)
   for (let i = 0; i < 1200; i++) {
     const config = initialConfig()
-    config.hand = 1 + rng(47)
-    for (const card of NORMAL) config.counts[card] = rng(13)
-    config.counts.bomb = 1 + rng(9)
-    config.counts.defuse = 2 + rng(9)
+    config.hand = 1 + rng(11)
+    for (const card of NORMAL) config.counts[card] = rng(i % 3 ? 13 : 4)
+    config.counts.bomb = 1 + rng(5)
+    config.counts.defuse = 2 + rng(6)
     const short = NORMAL.reduce((sum, c) => sum + config.counts[c], 0) < 2 * (config.hand - 1)
-    assert.equal(!!configError(config), short)
-    if (short) {
+    const invalid =
+      short ||
+      config.hand > 10 ||
+      config.counts.bomb > 4 ||
+      config.counts.defuse > 6 ||
+      totalCards(config) > 72
+    assert.equal(!!configError(config), invalid)
+    if (invalid) {
       assert.throws(() => deal(config, 0, rng), RuleError)
       continue
     }
@@ -84,12 +92,79 @@ test('custom deck conservation, exact minimum and impossible openings', () => {
     ['defuse', 1],
     ['candle', -1],
     ['shuffle', 1.5],
-    ['attack', 1000],
+    ['attack', 13],
   ] as const) {
     const config = initialConfig()
     config.counts[key] = n
     assert.ok(configError(config))
   }
+})
+
+test('deck budgets and dealing reserve up to four seats without changing live two-seat games', () => {
+  for (const [players, limit, positions] of [
+    [2, 72, 70],
+    [3, 84, 81],
+    [4, 96, 92],
+  ] as const) {
+    assert.equal(deckCapacity(players), limit)
+    const config = initialConfig(players)
+    const { counts } = config
+    assert.equal(counts.bomb, players - 1)
+    assert.equal(counts.defuse, players + 1)
+    assert.equal(configError(config, players), null)
+    counts.bomb--
+    assert.ok(configError(config, players))
+    counts.bomb = players * 2
+    counts.defuse = players - 1
+    assert.ok(configError(config, players))
+    counts.defuse = players * 3
+    for (const id of NORMAL) counts[id] += Math.min(12 - counts[id], limit - totalCards(config))
+    assert.equal(totalCards(config), limit)
+    for (const hand of [1, 5, 10]) {
+      config.hand = hand
+      assert.equal(configError(config, players), null)
+      const { hands, stock } = dealCards(config, players, seed(players + hand))
+      assert.equal(hands.length, players)
+      assert.equal(stock.length, startingStock(config, players))
+      assert.equal(stock.length, limit - hand * players)
+      if (hand === 1) assert.equal(stock.length, positions)
+      for (const cards of hands) {
+        assert.equal(cards.length, hand)
+        assert.equal(countOf(cards, 'defuse'), 1)
+        assert.equal(countOf(cards, 'bomb'), 0)
+      }
+      for (const id of CARDS) assert.equal(countOf([...stock, ...hands.flat()], id), counts[id])
+    }
+    counts.mirror++
+    assert.match(configError(config, players)!, new RegExp('最多 ' + limit + ' 张牌，请减少 1 张'))
+    assert.throws(() => dealCards(config, players), RuleError)
+    for (const id of NORMAL) counts[id] = 0
+    assert.match(configError(config, players)!, new RegExp('还差 ' + players * 9 + ' 张'))
+  }
+})
+
+test('every legal insertion depth in the largest two-player stock is exact and private', () => {
+  const cards = Array.from({ length: 69 }, (_, i) => NORMAL[i % NORMAL.length])
+  for (let index = 0; index <= cards.length; index++) {
+    const g = match(['defuse'], ['defuse'], ['bomb', ...cards])
+    doMove(g, { type: 'draw' })
+    doMove(g, { type: 'defuse' })
+    reject(g, { type: 'place', index: 70 })
+    const cue = doMove(g, { type: 'place', index })
+    assert.deepEqual(g.stock, [...cards.slice(0, index), 'bomb', ...cards.slice(index)])
+    assert.deepEqual(publicCue(cue, 1), { kind: 'placed', by: 0 })
+    assert.equal(project(g, 1).stockSize, 70)
+  }
+})
+
+test('a second tap on the same card cancels only when another copy cannot make a combo', () => {
+  assert.deepEqual(selectNext(['shuffle'], ['shuffle'], 'shuffle', 4), [])
+  assert.equal(combinationHint(['shuffle'], ['shuffle'], 4, 0), '')
+  assert.deepEqual(selectNext(['skip', 'skip'], ['skip'], 'skip', 1), [])
+  assert.deepEqual(selectNext([...CATS], ['raven'], 'raven', 4), [])
+  assert.deepEqual(selectNext(['skip', 'attack'], ['skip'], 'attack', 1), ['attack'])
+  assert.deepEqual(selectNext(['candle', 'candle'], ['candle'], 'candle', 4), ['candle', 'candle'])
+  assert.deepEqual(selectNext(['hook', 'hook', 'hook'], ['hook'], 'hook', 4), ['hook', 'hook'])
 })
 
 test('selection allows prefixes only, supports pair to triple and mixed cats', () => {

@@ -14,7 +14,7 @@
     "start": "node dist/server.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:browser": "playwright test",
-    "render:cards": "tsx scripts/engrave/index.mjs",
+    "render:cards": "tsx scripts/engrave/index.mjs && tsx scripts/engrave/webp.mjs",
     "render:stills": "node scripts/render-stills.mjs",
     "format": "prettier --write client shared server tests e2e scripts *.config.ts",
     "format:check": "prettier --check client shared server tests e2e scripts *.config.ts"

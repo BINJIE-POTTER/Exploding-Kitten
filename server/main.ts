@@ -24,6 +24,7 @@ const assets =
   vite?.middlewares ??
   sirv(fileURLToPath(new URL('./public/', import.meta.url)), {
     etag: true,
+    gzip: true,
     setHeaders(res, path) {
       if (path.startsWith('/assets/'))
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')

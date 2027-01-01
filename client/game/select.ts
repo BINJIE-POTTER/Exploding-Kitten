@@ -1,6 +1,7 @@
 import {
   CATS,
   HAND_CARDS,
+  TITLES,
   contains,
   countOf,
   effectOf,
@@ -58,16 +59,21 @@ export function selectNext(
   if (picked.length > 1 && !same(picked) && picked.includes(id)) return picked.filter((c) => c !== id)
   const next = [...picked, id]
   if (reachable(hand, next, target)) return next
-  if (picked.length === 1 && picked[0] !== id && reachable(hand, [id], target)) return [id]
+  if (picked.length === 1) {
+    // A second tap adds a copy when it can make a combo. Otherwise the
+    // raised card itself is the undo target, including a lone cat.
+    if (picked[0] === id) return []
+    if (reachable(hand, [id], target)) return [id]
+  }
   return null
 }
 
 export function invalidReason(hand: InHand[], selected: InHand[], id: InHand, rivalSize: number) {
-  if (selected.length) return '点桌上的牌可退回，再换一组'
-  if (!rivalSize && (id === 'hook' || isCat(id))) return '对方已经空手'
+  if (selected.length) return '先点桌上的牌收回来，再选别的'
+  if (!rivalSize && (id === 'hook' || isCat(id))) return '对方手里没牌了'
   if (id === 'veto') return '对方出牌时可以否决'
   if (id === 'defuse') return '摸到炸弹时使用'
-  if (isCat(id) && countOf(hand, id) < 2) return '还需一张同名猫，或集齐五种猫'
+  if (isCat(id) && countOf(hand, id) < 2) return '还差一张相同的猫牌，或凑齐五种猫'
   return '这张牌现在不能出'
 }
 
@@ -79,6 +85,14 @@ export function openSlots(hand: InHand[], picked: InHand[], rivalSize: number) {
     return 5 - picked.length
   }
   return 3 - picked.length
+}
+
+export function combinationHint(hand: InHand[], picked: InHand[], rivalSize: number, missing: number) {
+  if (missing && picked.length + missing === CATS.length) return `再选 ${missing} 种猫可取回弃牌`
+  const first = picked[0]
+  if (!first || picked.length >= 3 || !selectNext(hand, picked, first, rivalSize)?.length) return ''
+  if (isCat(first) && picked.length === 1) return `再点一张${TITLES[first]}就能抽取`
+  return `再选 ${3 - picked.length} 张${TITLES[first]}可点名`
 }
 
 export type Slot = {
@@ -143,14 +157,16 @@ export function positionSlots(width: number, height: number, n: number, mode: Ra
   })
 }
 
-export function closest(slots: Slot[], x: number, y: number) {
+export function closest(slots: Slot[], x: number, y: number, previous = -1) {
   let best = -1,
     distance = Infinity
   for (const [i, slot] of slots.entries()) {
     const dx = Math.abs(x - slot.x),
       dy = Math.abs(y - slot.y)
     if (dx > slot.halfX || dy > slot.halfY) continue
-    const d = dx * dx + dy * dy * 0.525
+    // In the overlap, keep the current card until the finger is clearly
+    // closer to its neighbour. Never extend the hit area outside the rack.
+    const d = Math.sqrt(dx * dx + dy * dy * 0.525) - (i === previous ? 6 : 0)
     if (d < distance) {
       distance = d
       best = i

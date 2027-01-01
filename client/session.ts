@@ -44,16 +44,23 @@ class Session {
     }
     window.addEventListener('pagehide', () => {
       this.suspended = true
+      // An offline event may already have queued a retry. Reclaiming the
+      // seat from a suspended page would restart the other player's clock.
+      clearTimeout(this.timer)
+      clearTimeout(this.watchdog)
       this.socket?.close()
     })
     window.addEventListener('offline', () => {
       if (this.socket) this.lost()
     })
     const wake = () => {
-      this.suspended = false
+      if (this.suspended) return
       if (this.seat && (!this.socket || this.socket.readyState >= WebSocket.CLOSING)) this.reconnect()
     }
-    window.addEventListener('pageshow', wake)
+    window.addEventListener('pageshow', () => {
+      this.suspended = false
+      wake()
+    })
     window.addEventListener('online', wake)
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) wake()

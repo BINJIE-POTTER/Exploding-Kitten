@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
 import {
   NORMAL,
+  PLAYER_COUNT,
   configError,
   contains,
   effectOf,
@@ -9,6 +10,7 @@ import {
   type Config,
   type InHand,
   type Pair,
+  type PlayerCount,
   type Seat,
 } from '../shared/cards'
 import {
@@ -44,24 +46,31 @@ function shuffle<T>(a: T[], random: Random) {
   }
 }
 
-export function deal(config: Config, first: Seat, random: Random = randomInt): Match {
-  const error = configError(config)
+export function dealCards(config: Config, players: PlayerCount, random: Random = randomInt) {
+  const error = configError(config, players)
   if (error) throw new RuleError(error)
   const { counts, hand } = config
   const ordinary: InHand[] = NORMAL.flatMap((c) => Array<InHand>(counts[c]).fill(c))
   shuffle(ordinary, random)
-  const hands: Pair<InHand[]> = [['defuse'], ['defuse']]
+  const hands = Array.from({ length: players }, (): InHand[] => ['defuse'])
   for (let i = 1; i < hand; i++) {
-    hands[0].push(ordinary.pop()!)
-    hands[1].push(ordinary.pop()!)
+    for (const cards of hands) cards.push(ordinary.pop()!)
   }
   const stock: Card[] = [
     ...ordinary,
     ...Array<Card>(counts.bomb).fill('bomb'),
-    ...Array<Card>(counts.defuse - 2).fill('defuse'),
+    ...Array<Card>(counts.defuse - players).fill('defuse'),
   ]
   shuffle(stock, random)
-  return { hands, stock, pile: [], turn: first, owed: 0, phase: { kind: 'turn' } }
+  return { hands, stock }
+}
+
+export function deal(config: Config, first: Seat, random: Random = randomInt): Match {
+  const {
+    hands: [a, b],
+    stock,
+  } = dealCards(config, PLAYER_COUNT, random)
+  return { hands: [a, b], stock, pile: [], turn: first, owed: 0, phase: { kind: 'turn' } }
 }
 
 export function project(game: Match, me: Seat): GameView {
@@ -191,7 +200,7 @@ export function advance(
     }
     case 'reply': {
       if (m.type === 'pass') return resolve(g, phase, random)
-      requireRule(m.type === 'veto' && hand.includes('veto'), '请否决或放行')
+      requireRule(m.type === 'veto' && hand.includes('veto'), '请选择「否决」或「继续」')
       hand.splice(hand.indexOf('veto'), 1)
       g.pile.push('veto')
       return offerReply(g, { ...phase, responder: other(by), vetoes: phase.vetoes + 1 }, random)

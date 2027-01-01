@@ -6,7 +6,7 @@ export const CARDS = ['bomb', ...HAND_CARDS] as const
 
 export type Card = (typeof CARDS)[number]
 export type InHand = (typeof HAND_CARDS)[number]
-export type Active = Exclude<(typeof ACTIONS)[number], 'veto'>
+type Active = Exclude<(typeof ACTIONS)[number], 'veto'>
 export type Effect = Active | 'blind' | 'name' | 'recover'
 export type Face = Card | 'back'
 export type Seat = 0 | 1
@@ -20,7 +20,7 @@ export const TITLES: Record<Face, string> = {
   shuffle: '洗牌',
   skip: '跳过',
   attack: '攻击',
-  hook: '索取',
+  hook: '抽取',
   veto: '否决',
   candle: '烛猫',
   moon: '月猫',
@@ -30,24 +30,30 @@ export const TITLES: Record<Face, string> = {
   back: '牌背',
 }
 export const EFFECT_NAMES: Record<Effect, string> = {
-  vision: '预知',
-  shuffle: '洗牌',
-  skip: '跳过',
-  attack: '攻击',
-  hook: '索取',
-  blind: '盲抽',
+  vision: TITLES.vision,
+  shuffle: TITLES.shuffle,
+  skip: TITLES.skip,
+  attack: TITLES.attack,
+  hook: TITLES.hook,
+  blind: TITLES.hook,
   name: '点名',
   recover: '取回',
 }
 
 export type Config = { hand: number; counts: Record<Card, number> }
-export const MAX_COPIES = 999
-export function initialConfig(): Config {
+// Deck budgets use the intended table size, never the number currently
+// connected. The live match and its two private views still use Pair.
+export type PlayerCount = 2 | 3 | 4
+export const PLAYER_COUNT: PlayerCount = 2
+export const MAX_COPIES = 12
+export const MAX_HAND = 10
+export const deckCapacity = (players: PlayerCount = PLAYER_COUNT) => 48 + 12 * players
+export function initialConfig(players: PlayerCount = PLAYER_COUNT): Config {
   return {
     hand: 5,
     counts: {
-      bomb: 1,
-      defuse: 3,
+      bomb: players - 1,
+      defuse: players + 1,
       vision: 5,
       shuffle: 5,
       skip: 5,
@@ -62,28 +68,40 @@ export function initialConfig(): Config {
     },
   }
 }
-export const minimum = (k: Card | 'hand') => (k === 'defuse' ? 2 : k === 'hand' || k === 'bomb' ? 1 : 0)
+export function minimum(key: Card | 'hand', players: PlayerCount = PLAYER_COUNT) {
+  if (key === 'hand') return 1
+  if (key === 'bomb') return players - 1
+  if (key === 'defuse') return players
+  return 0
+}
+export function maximum(key: Card | 'hand', players: PlayerCount = PLAYER_COUNT) {
+  if (key === 'hand') return MAX_HAND
+  if (key === 'bomb') return players * 2
+  if (key === 'defuse') return players * 3
+  return MAX_COPIES
+}
 export const totalCards = ({ counts }: Config) => CARDS.reduce((n, id) => n + counts[id], 0)
+export const startingStock = (config: Config, players: PlayerCount = PLAYER_COUNT) =>
+  totalCards(config) - players * config.hand
 
-export function configError({ hand, counts }: Config): string | null {
+export function configError(config: Config, players: PlayerCount = PLAYER_COUNT): string | null {
+  const { hand, counts } = config
   for (const key of [...CARDS, 'hand'] as const) {
     const v = key === 'hand' ? hand : counts[key]
-    if (!Number.isInteger(v) || v < minimum(key) || v > MAX_COPIES)
-      return (
-        (key === 'hand' ? '每人起手' : TITLES[key]) +
-        '需填 ' +
-        minimum(key) +
-        ' 至 ' +
-        MAX_COPIES +
-        ' 的整数'
-      )
+    const min = minimum(key, players),
+      max = maximum(key, players)
+    if (!Number.isInteger(v) || v < min || v > max)
+      return `${key === 'hand' ? '每人起手' : TITLES[key]}可设为 ${min} 至 ${max} 张`
   }
-  const missing = 2 * (hand - 1) - NORMAL.reduce((n, id) => n + counts[id], 0)
+  const limit = deckCapacity(players)
+  const excess = totalCards(config) - limit
+  if (excess > 0) return `${players} 人局最多 ${limit} 张牌，请减少 ${excess} 张`
+  const missing = players * (hand - 1) - NORMAL.reduce((n, id) => n + counts[id], 0)
   return missing > 0 ? '还差 ' + missing + ' 张功能牌或猫牌，请补牌或减少起手数' : null
 }
 
 export const isCat = (c: Card): c is (typeof CATS)[number] => CATS.some((id) => id === c)
-export const isActive = (c: Card): c is Active => ACTIONS.some((id) => id === c && id !== 'veto')
+const isActive = (c: Card): c is Active => ACTIONS.some((id) => id === c && id !== 'veto')
 export const countOf = (cards: readonly Card[], id: Card) =>
   cards.reduce((n, c) => n + Number(c === id), 0)
 export const same = (cards: readonly Card[]) => cards.length > 0 && cards.every((c) => c === cards[0])

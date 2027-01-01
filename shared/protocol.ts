@@ -1,6 +1,6 @@
 import type { Card, Config, Effect, InHand, Pair, Seat } from './cards'
 
-export const REPLY_MS = 5_000
+export const REPLY_MS = 8_000
 export const RECONNECT_MS = 90_000
 export const ROOM_LENGTH = 6
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -94,6 +94,7 @@ export type ServerMessage =
     }
   | { type: 'left'; replacement?: boolean }
 
-export const isLive = (game: GameView | null): game is GameView => !!game && game.phase.kind !== 'over'
+export const isLive = (game: Pick<GameView, 'phase'> | null | undefined) =>
+  !!game && game.phase.kind !== 'over'
 export const actor = (g: Pick<GameView, 'phase' | 'turn'>) =>
   g.phase.kind === 'reply' ? g.phase.responder : g.turn

@@ -1,14 +1,15 @@
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="mist" cx=".55" cy=".33" r=".76">
-      <stop stop-color="#59777b"/><stop offset="1" stop-color="#13202a"/>
+    <radialGradient id="mist" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#dab377"/><stop offset=".56" stop-color="#ca9961" stop-opacity=".57"/><stop offset="1" stop-color="#9e6c43" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#mist)"/>
+  <circle cx="32" cy="32" r="32" fill="url(#mist)"/>
   <g transform="rotate(-9 32 32)">
-    <path fill="#070b0e" d="M8 6L23 18 31 16 41 17 56 6 53 30 59 37 53 36 56 42 38 54 30 56 23 53 7 41 12 37 5 38 11 29Z"/>
+    <path fill="#080a09" d="M8 6L23 18 31 16 41 17 56 6 53 30 59 37 53 36 56 42 38 54 30 56 23 53 7 41 12 37 5 38 11 29Z"/>
+    <path fill="#bfa36e" opacity=".52" d="M7 5 22 17 27 16 18 20 20 18 10 10 12 22ZM40 17 57 5 54 23 54 10 46 16 50 12ZM11 29 5 38 10 36 3 40ZM16 27 25 22 42 21 27 20Z"/>
     <path fill="#ffedb3" d="M17 30Q22 23 27 31 21 38 17 30M37 30Q42 22 48 28 44 37 37 30"/>
     <path fill="#080e11" d="M22 27L23 30 22 34 21 30ZM43 25L44 29 43 33 42 29Z"/>
-    <path fill="#efdfbe" d="M12 35Q32 46 52 34L46 41 45 39 42 45 40 42 38 46 35 43 32 47 29 44 27 46 25 42 22 45 20 40 18 42Z"/>
+    <path fill="#dbc999" d="M12 35Q32 46 52 34L46 41 45 39 42 45 40 42 38 46 35 43 32 47 29 44 27 46 25 42 22 45 20 40 18 42Z"/>
   </g>
 </svg>

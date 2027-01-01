@@ -6,6 +6,7 @@ import {
   REPLY_MS,
   type ClientMessage,
   type Command,
+  type Move,
   type RoomView,
   type ServerMessage,
 } from '../shared/protocol'
@@ -79,6 +80,23 @@ test('strict message parsing rejects invalid payloads before game code sees them
   })
   const parse = (value: unknown) => parseMessage(JSON.stringify(value))
   assert.deepEqual(parse(hello), hello)
+  const moves: Move[] = [
+    { type: 'draw' },
+    { type: 'pass' },
+    { type: 'seen' },
+    { type: 'defuse' },
+    { type: 'veto' },
+    { type: 'resign' },
+    { type: 'play', cards: ['candle', 'candle'] },
+    { type: 'name', card: 'defuse' },
+    { type: 'recover', card: 'attack' },
+    { type: 'blind', index: 0 },
+    { type: 'place', index: 69 },
+  ]
+  for (const move of moves) {
+    assert.deepEqual(parse(cmd(move)), cmd(move))
+    assert.equal(parse(cmd({ ...move, seat: 0 })), null)
+  }
   assert.equal(parseMessage('invalid'), null)
   assert.equal(parse({ ...hello, config: { hand: 5, counts: {} } }), null)
   assert.equal(parse({ ...hello, name: '  ' }), null)
@@ -86,13 +104,41 @@ test('strict message parsing rejects invalid payloads before game code sees them
   assert.equal(parse(cmd({ type: 'play', cards: ['bomb'] })), null)
   assert.equal(parse(cmd({ type: 'blind', index: -1 })), null)
   assert.equal(parse(cmd({ type: 'place', index: 1.5 })), null)
-  assert.equal(parse(cmd({ type: 'pass', seat: 0 })), null)
+  assert.equal(parse(cmd({ type: 'draw', card: 'attack' })), null)
   assert.equal(parse(cmd({ type: 'name', card: 'bomb' })), null)
   assert.deepEqual(parse({ type: 'join', code: 'abcdef', name: 'B' }), {
     type: 'join',
     code: 'ABCDEF',
     name: 'B',
   })
+})
+
+test('oversized decks are rejected both at creation and when editing a ready table', () => {
+  const config = initialConfig()
+  for (const id of NORMAL) config.counts[id] = 6
+  config.counts.bomb = 3
+  const request = { type: 'create', name: 'A', practice: false, config } as const
+  assert.deepEqual(parseMessage(JSON.stringify(request)), request)
+  const { a, b, hub, send } = setup(config)
+  send(b, { type: 'ready', ready: true })
+  const before = structuredClone(a.room)
+  const oversized = structuredClone(config)
+  oversized.counts.bomb++
+  const create = { ...request, config: oversized }
+  const command = { type: 'configure', config: oversized } as const
+  assert.equal(parseMessage(JSON.stringify(create)), null)
+  assert.equal(
+    parseMessage(JSON.stringify({ type: 'command', revision: a.room.revision, id: 2, command })),
+    null,
+  )
+  const newcomer = new Player()
+  hub.receive(newcomer, create)
+  assert.equal(newcomer.last()?.type, 'error')
+  assert.equal(hub.size, 1)
+  send(a, command)
+  assert.equal(a.last()?.type, 'error')
+  assert.deepEqual(a.room, before)
+  assert.equal(b.room.players[1]?.ready, true)
 })
 
 test('room capacity, seat secrecy, membership and host-only changes', () => {
@@ -170,6 +216,22 @@ test('forced passes publish one settled state, no reply timer or extra acknowled
   assert.equal('vision' in second.room.game!, false)
   hub.tick(t + REPLY_MS + 1)
   assert.equal(second.room.revision, revision + 1)
+})
+
+test('each veto and counter gets eight seconds, with automatic pass at the deadline', () => {
+  const { hub, t, start, send } = setup(fixed('veto', 5))
+  const { first, second } = start()
+  send(first, { type: 'move', move: { type: 'play', cards: ['veto', 'veto', 'veto'] } })
+  assert.equal(second.room.replyBy, t + 8000)
+  hub.tick(t + 5000)
+  assert.equal(second.room.game?.phase.kind, 'reply')
+  send(second, { type: 'move', move: { type: 'veto' } }, t + 6000)
+  assert.equal(first.room.replyBy, t + 14000)
+  hub.tick(t + 13999)
+  assert.equal(first.room.game?.phase.kind, 'reply')
+  hub.tick(t + 14000)
+  assert.equal(first.room.game?.phase.kind, 'turn')
+  assert.equal(first.room.replyBy, null)
 })
 
 test('socket replacement, freeze and resume preserve the original response time', () => {

@@ -1,5 +1,15 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
-import { initialConfig, NORMAL, type Card, type Config } from '../shared/cards'
+import {
+  CARDS,
+  configError,
+  countOf,
+  initialConfig,
+  NORMAL,
+  type Card,
+  type Config,
+} from '../shared/cards'
+import { Rooms, type Peer } from '../server/rooms'
+import type { Position } from './positions'
 import type { Cue, Phase, RoomView, ServerMessage } from '../shared/protocol'
 
 export { expect }
@@ -38,14 +48,16 @@ export class Phone {
     page.on('websocket', (socket) => {
       if (!socket.url().endsWith('/live')) return
       socket.on('framereceived', ({ payload }) => {
-        const m: ServerMessage = JSON.parse(payload.toString())
-        if (m.type === 'welcome' || m.type === 'state') {
-          if (m.room.game?.phase.kind === 'reply') this.replies++
-          this.room = m.room
-          this.cue = m.type === 'state' ? m.cue : undefined
-        }
+        this.receive(JSON.parse(payload.toString()))
       })
     })
+  }
+  receive(m: ServerMessage) {
+    if (m.type === 'welcome' || m.type === 'state') {
+      if (m.room.game?.phase.kind === 'reply') this.replies++
+      this.room = m.room
+      this.cue = m.type === 'state' ? m.cue : undefined
+    }
   }
   get game() {
     if (!this.room?.game) throw new Error('Game has not started')
@@ -73,7 +85,7 @@ export class Phone {
     await action(this.page, label).tap()
   }
   async pass() {
-    await action(this.page, '放行').tap()
+    await action(this.page, '继续').tap()
   }
 }
 
@@ -92,27 +104,75 @@ type Table = {
   host: Phone
   guest: Phone
   deal: (config?: Config) => ReturnType<typeof ready>
+  position: (position: Position) => ReturnType<typeof ready>
   ready: (again?: boolean) => ReturnType<typeof ready>
 }
 
 export const test = base.extend<{ table: Table }>({
-  table: async ({ page, browser, baseURL, isMobile, hasTouch, viewport, reducedMotion }, use) => {
+  table: async (
+    { page, browser, baseURL, isMobile, hasTouch, viewport, reducedMotion, deviceScaleFactor },
+    use,
+  ) => {
     const errors: string[] = []
     const host = new Phone(page, errors)
-    const other = await browser.newContext({ baseURL, isMobile, hasTouch, viewport, reducedMotion })
+    const other = await browser.newContext({
+      baseURL,
+      isMobile,
+      hasTouch,
+      viewport,
+      reducedMotion,
+      deviceScaleFactor,
+    })
     const guest = new Phone(await other.newPage(), errors)
+    let timer: ReturnType<typeof setInterval> | undefined
     try {
       await use({
         host,
         guest,
         ready: (again = false) => ready(host, guest, again),
         deal: async (config) => {
+          if (config) expect(configError(config)).toBeNull()
+          await guest.join(await host.open(config))
+          return ready(host, guest)
+        },
+        // Exact mid-game hands for visual tests. Keep the real turn, privacy,
+        // reconnection and timer logic, with no debug messages on the wire.
+        position: async ({ hands, stock }) => {
+          const config = deck(1)
+          const cards = [...hands.flat(), ...stock]
+          for (const id of CARDS) config.counts[id] = countOf(cards, id)
+          expect(configError(config)).toBeNull()
+          const rooms = new Rooms(1, (_, turn) => ({
+            turn,
+            hands: turn === 0 ? hands : [hands[1], hands[0]],
+            stock,
+            pile: [],
+            owed: 0,
+            phase: { kind: 'turn' },
+          }))
+          for (const phone of [host, guest]) {
+            await phone.page.routeWebSocket('**/live', (socket) => {
+              const peer: Peer = {
+                send(message) {
+                  phone.receive(message)
+                  socket.send(JSON.stringify(message))
+                },
+                close() {
+                  void socket.close()
+                },
+              }
+              socket.onMessage((data) => rooms.receive(peer, JSON.parse(data.toString())))
+              socket.onClose(() => rooms.disconnect(peer))
+            })
+          }
+          timer = setInterval(() => rooms.tick(), 50)
           await guest.join(await host.open(config))
           return ready(host, guest)
         },
       })
       expect(errors).toEqual([])
     } finally {
+      clearInterval(timer)
       await other.close()
     }
   },

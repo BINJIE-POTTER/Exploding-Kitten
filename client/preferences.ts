@@ -20,8 +20,11 @@ export function keep(key: string, value: string | null, tab = false) {
 
 export function readConfig(): Config {
   try {
-    const value = JSON.parse(get('config') ?? 'null') as Config
-    if (!configError(value)) return value
+    const saved = get('config')
+    if (saved) {
+      const value = JSON.parse(saved) as Config
+      if (!configError(value)) return value
+    }
   } catch {
     /* Ignore missing and obsolete saved settings. */
   }

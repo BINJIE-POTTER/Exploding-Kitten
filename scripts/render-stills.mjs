@@ -22,12 +22,15 @@ const server = await createServer({
         return `
         import {createElement} from 'react'
         import {createRoot} from 'react-dom/client'
+        import {prepareArtwork} from '/client/assets.ts'
         import Stage from '/client/scene/Stage.tsx'
         import '/client/styles/base.css'
+        await prepareArtwork()
         const mode=location.search === '?table' ? 'match' : 'home'
         const game={turn:0,phase:{kind:'turn'},rivalSize:0,stockSize:0,pile:[]}
         const room=mode==='home'?null:{me:0,game}
-        createRoot(document.getElementById('root')).render(createElement(Stage,{mode,room}))
+        const onReady=()=>document.getElementById('boot')?.remove()
+        createRoot(document.getElementById('root')).render(createElement(Stage,{mode,room,fanSize:0,onReady}))
       `
       },
     },
@@ -64,7 +67,7 @@ try {
     await page.goto(root + '?' + name.split('-')[0])
     const canvas = page.locator('canvas')
     await canvas.waitFor()
-    await page.waitForLoadState('networkidle')
+    await page.locator('#boot').waitFor({ state: 'detached' })
     const encoded = await canvas.evaluate((el) => el.toDataURL('image/webp', 0.92).split(',')[1])
     const image = Buffer.from(encoded, 'base64')
     if (image.length < 10000) throw new Error('Empty render for ' + name)

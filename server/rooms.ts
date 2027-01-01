@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto'
 import { configError, other, type Config, type Pair, type Seat } from '../shared/cards'
 import {
   actor,
+  isLive,
   CODE_ALPHABET,
   RECONNECT_MS,
   REPLY_MS,
@@ -67,7 +68,7 @@ class Room {
   ) {}
 
   get playing() {
-    return !!this.match && this.match.phase.kind !== 'over'
+    return isLive(this.match)
   }
   get paused() {
     return this.players.some((p) => p?.awayUntil != null)
@@ -128,11 +129,11 @@ class Room {
     if (this.match?.phase.kind === 'reply') this.replyBy = now + this.replyLeft
     this.planBot(now)
   }
-  begin(now: number): Cue {
+  begin(now: number, dealer: typeof deal): Cue {
     this.first = this.round ? other(this.first) : (randomInt(2) as Seat)
     this.round++
     this.resetReady()
-    this.match = deal(this.config, this.first)
+    this.match = dealer(this.config, this.first)
     if (this.players[1]?.bot) this.bot = new Rival()
     this.planBot(now)
     return { kind: 'start', by: this.first }
@@ -153,7 +154,10 @@ export class Rooms {
   private readonly byCode = new Map<string, Room>()
   private readonly attached = new Map<Peer, Attachment>()
 
-  constructor(private readonly capacity = 300) {}
+  constructor(
+    private readonly capacity = 300,
+    private readonly dealer: typeof deal = deal,
+  ) {}
   get size() {
     return this.byCode.size
   }
@@ -213,7 +217,7 @@ export class Rooms {
         this.byCode.set(room.code, room)
         if (m.practice) {
           room.players[1] = player('灯下客', null)
-          room.begin(now)
+          room.begin(now, this.dealer)
         }
       } else {
         const found = this.byCode.get(m.code)
@@ -270,7 +274,7 @@ export class Rooms {
       requireRule(room.players[other(seat)] && !room.paused, '请等待对手入座')
       room.players[seat]!.ready = cmd.ready
       room.readySince[seat] = room.revision + 1
-      if (room.players.every((p) => p?.ready)) return room.begin(now)
+      if (room.players.every((p) => p?.ready)) return room.begin(now, this.dealer)
     }
     return undefined
   }

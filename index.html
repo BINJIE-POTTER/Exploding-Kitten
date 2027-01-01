@@ -8,12 +8,32 @@
     />
     <meta name="theme-color" content="#060b10" />
     <meta name="description" content="夜局，灯下两只猫的暗牌对决。创建房间，邀请一位朋友来过招。" />
-    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/long-cang.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/zhuque.woff2" crossorigin />
+    <link rel="icon" href="data:," type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/night-serif-sc.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/night-codes.woff2" crossorigin />
     <title>夜局 · 双人暗牌</title>
   </head>
-  <body style="margin: 0; background: #090811">
+  <body style="margin: 0; background: #040709">
+    <div
+      id="boot"
+      role="status"
+      aria-label="正在准备牌桌"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: #040709;
+      "
+    >
+      <svg width="52" height="28" viewBox="0 0 52 28" fill="#e6c385" opacity=".45" aria-hidden="true">
+        <path
+          fill-rule="evenodd"
+          d="M2 14 13 7 26 4 39 7 50 14 38 21 26 24 13 21ZM5 14 16 19 24 21 20 17 20 11 24 7 15 9ZM47 14 36 9 28 7 32 11 32 17 28 21 37 19ZM26 7 24 14 26 21 28 14Z"
+        />
+      </svg>
+    </div>
     <div id="root"></div>
     <script type="module" src="/client/main.tsx"></script>
   </body>

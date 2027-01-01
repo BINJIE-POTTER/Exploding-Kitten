@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="82" viewBox="0 0 420 82" preserveAspectRatio="none">
+  <defs>
+    <filter id="bristle" x="-4%" y="-10%" width="108%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".065 .56" numOctaves="3" seed="28" result="texture"/>
+      <feDisplacementMap in="SourceGraphic" in2="texture" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <linearGradient id="wash">
+      <stop stop-opacity="0"/><stop offset=".08" stop-opacity=".61"/><stop offset=".25" stop-opacity=".95"/>
+      <stop offset=".52"/><stop offset=".75" stop-opacity=".93"/><stop offset=".91" stop-opacity=".53"/><stop offset="1" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#bristle)" fill="url(#wash)">
+    <path d="M1 22 82 11 43 12Q189 1 325 8L304 10 399 11 334 14 417 17 384 21 401 23 375 27 411 29 397 33 419 38 383 40 402 42 359 46 414 48 372 50 397 53 362 54 415 60 356 61 377 64 302 67 353 68Q217 77 87 72L31 71 53 67 7 68 39 61 21 58 29 54 1 50 67 43 9 45 44 41 12 37 42 34 2 32 73 24 21 25 46 20Z" opacity=".95"/>
+    <path d="M6 18 96 6 195 4 117 7ZM152 5Q281 2 354 6L279 7ZM309 10 408 8 322 14ZM11 75 99 65 356 68 409 69 324 71 214 74 286 76 87 76 153 73ZM202 79 321 73 386 74Z" opacity=".47"/>
+    <path d="M10 29 104 17 56 25ZM317 43 407 37 362 47ZM41 67 163 68 242 73 127 77ZM223 12 366 6 311 13ZM337 61 413 62 344 65Z" opacity=".67"/>
+  </g>
+</svg>

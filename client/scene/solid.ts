@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three'
 export type Point = [number, number, number]
-export type Joint = [...Point, radius: number]
+type Joint = [...Point, radius: number]
 const up = new Vector3(0, 1, 0)
 
 // Bake a cluster of rigid low-poly parts into a single vertex-coloured draw.

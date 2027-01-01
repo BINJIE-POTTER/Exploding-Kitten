@@ -40,6 +40,22 @@ test('edit counts, reject invalid deals and synchronize settings with a ready gu
     b = guest.page
   await guest.join(await host.open())
   await tap(b, '准备')
+  await expect(a.locator('.seat.ready .seat-label')).toHaveText('银爪')
+  await expect(b.locator('.seat.ready .seat-label')).toHaveText('银爪')
+  // Only the hue changes, including when the ready player is on the left.
+  const lights = (page: typeof a) =>
+    page
+      .locator('.seat-icon img')
+      .evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).filter))
+  const [warm] = await lights(a)
+  expect(warm).toContain('hue-rotate(0deg)')
+  const green = warm.replace('hue-rotate(0deg)', 'hue-rotate(94deg)')
+  await expect.poll(() => lights(a)).toEqual([warm, green])
+  await expect.poll(() => lights(b)).toEqual([green, warm])
+  await tap(b, '取消准备')
+  await expect.poll(() => lights(a)).toEqual([warm, warm])
+  await expect.poll(() => lights(b)).toEqual([warm, warm])
+  await tap(b, '准备')
   await tap(b, '本局牌组')
   await tap(a, '房间设置')
   const totals = (p: typeof a) => p.locator('.totals strong')
@@ -48,7 +64,7 @@ test('edit counts, reject invalid deals and synchronize settings with a ready gu
   await expect(button(a, '保存设置')).toBeDisabled()
   await tap(a, '恢复默认')
   await a.getByLabel('每人起手张数').fill('60')
-  await expect(a.locator('.settings-foot .error')).toContainText('还差')
+  await expect(a.locator('.settings-foot .error')).toContainText('1 至 10 张')
   await tap(a, '恢复默认')
   await tap(a, '增加每人起手')
   await a.getByRole('button', { name: /功能牌.*6 种/ }).tap()
@@ -59,6 +75,7 @@ test('edit counts, reject invalid deals and synchronize settings with a ready gu
   await expect(b.locator('dialog input')).toHaveCount(0)
   await tap(b, '关闭')
   await expect(button(b, '准备')).toBeEnabled()
+  await expect.poll(() => lights(a)).toEqual([warm, warm])
   await table.ready()
   for (const player of [host, guest]) {
     expect(player.game.hand).toHaveLength(6)
@@ -67,6 +84,40 @@ test('edit counts, reject invalid deals and synchronize settings with a ready gu
     expect(player.game.rivalSize).toBe(6)
     expect(player.game).not.toHaveProperty('hands')
     expect(player.game).not.toHaveProperty('stock')
+  }
+})
+
+test('deck editor counts whole groups and enforces the same 72-card limit as the room', async ({
+  table,
+}) => {
+  const { host, guest } = table
+  const p = host.page
+  await guest.join(await host.open())
+  await tap(p, '房间设置')
+  const totals = p.locator('.totals strong')
+  await tap(p, '增加功能牌')
+  await tap(p, '增加功能牌')
+  await expect(totals).toHaveText(['71', '10', '61'])
+  await expect(button(p, '增加功能牌')).toBeDisabled()
+  await expect(button(p, '增加猫牌')).toBeDisabled()
+  await tap(p, '增加炸弹')
+  await expect(totals).toHaveText(['72', '10', '62'])
+  await expect(button(p, '增加拆解')).toBeDisabled()
+  await expect(button(p, '增加炸弹')).toBeDisabled()
+  await p.getByLabel('炸弹张数').press('ArrowUp')
+  await expect(p.getByLabel('炸弹张数')).toHaveValue('2')
+  await p.getByLabel('炸弹张数').fill('3')
+  await expect(p.locator('.settings-foot .error')).toContainText('最多 72 张牌，请减少 1 张')
+  await expect(button(p, '保存设置')).toBeDisabled()
+  await p.getByLabel('炸弹张数').fill('2')
+  await p.getByLabel('每人起手张数').fill('1')
+  await expect(totals).toHaveText(['72', '2', '70'])
+  await tap(p, '保存设置')
+  await expect(guest.page.locator('.lobby')).toContainText('72 张')
+  await table.ready()
+  for (const phone of [host, guest]) {
+    expect(phone.game.hand).toEqual(['defuse'])
+    expect(phone.game.stockSize).toBe(70)
   }
 })
 
@@ -109,10 +160,23 @@ test('practice with motion reduced works even when WebGL is unavailable', async 
   }, deck(1))
   await p.goto('/')
   await tap(p, '玩法')
+  await expect(p.locator('.guide-copy')).toContainText('摸到炸弹怎么办')
+  await expect(p.locator('.guide-copy')).toContainText('点「继续」')
   await tap(p, '图鉴')
   await expect(p.locator('.guide-cards article')).toHaveCount(8)
+  await expect(p.locator('.guide-cards h3')).toHaveText([
+    '炸弹',
+    '拆解',
+    '预知',
+    '洗牌',
+    '跳过',
+    '攻击',
+    '抽取',
+    '否决',
+  ])
   await tap(p, '组合')
   await expect(p.locator('.guide-combos article')).toHaveCount(3)
+  await expect(p.locator('.guide-combos h3')).toHaveText(['抽取', '点名', '取回'])
   await tap(p, '关闭')
   await tap(p, '单人练习')
   await expect(p.locator('.fallback')).toBeVisible()
@@ -124,4 +188,30 @@ test('practice with motion reduced works even when WebGL is unavailable', async 
   await tap(p, '放回')
   if (playerStarted) await action(p, '摸牌').tap()
   await expect(p.locator('.result h1')).toHaveText(playerStarted ? '败局' : '胜局')
+})
+
+test('leaving a page during an offline retry keeps the response window paused until return', async ({
+  table,
+}) => {
+  const { first, second } = await table.deal(deck(4, { veto: 6 }))
+  await first.play('veto', 3, '点名')
+  const p = second.page
+  await phase(p, 'reply')
+  const connections: string[] = []
+  p.on('websocket', (socket) => connections.push(socket.url()))
+  await p.evaluate(() => {
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new Event('online'))
+  })
+  // The first retry would fire after 400–650ms. Wait for the server's
+  // reconnect countdown to advance before restoring this page.
+  await expect(first.page.locator('.pause p')).toHaveText(/· 8\d 秒/)
+  expect(connections).toHaveLength(0)
+  await p.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+  await expect(action(p, '否决')).toBeEnabled()
+  await expect(first.page.locator('.pause')).toHaveCount(0)
+  expect(connections).toHaveLength(1)
+  await second.pass()
+  await phase(first.page, 'name')
 })

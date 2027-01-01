@@ -1,5 +1,6 @@
 import { isBuiltin } from 'node:module'
-import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises'
+import { gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 
 // The release only needs Node. ws can use built-in UTF-8 validation on
@@ -35,3 +36,11 @@ for (const [names, file] of [
 }
 await writeFile('dist/THIRD-PARTY.txt', notices.join('\n\n'))
 await copyFile('deploy/START.md', 'dist/README.md')
+
+// Compress once when packaging. Phones joining over plain LAN HTTP can
+// use gzip without making each request wait for server-side compression.
+for (const file of await readdir('dist/public', { recursive: true })) {
+  if (!/\.(js|css|html|svg)$/.test(file)) continue
+  const path = 'dist/public/' + file
+  await writeFile(path + '.gz', gzipSync(await readFile(path), { level: 9 }))
+}

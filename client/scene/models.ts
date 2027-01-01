@@ -1,36 +1,46 @@
 import { Solid, type Point } from './solid'
 
-function wood() {
-  const table = new Solid()
-  const n = 32
-  table.cylinder(0x29201b, -0.169, 2.448, 2.401, 0.239, n)
-  table.cylinder(0x504133, -0.075, 2.514, 2.481, 0.103, n)
-  table.cylinder(0x72604b, -0.025, 2.483, 2.514, 0.033, n)
-  table.cylinder(0x41342a, -0.012, 2.483, 2.481, 0.012, n)
-
-  // Cut a few broad boards out of the same polygon as the bevel. The thin
-  // seams recede in perspective without adding noise beneath the cards.
-  const radius = 2.481
-  const breaks = [-radius, -1.89, -1.21, -0.368, 0.409, 1.287, 1.995, radius]
-  const tones = [0x64513f, 0x665542, 0x685744, 0x62533f, 0x665642, 0x63523f, 0x665542]
-  const edge = (x: number, s: number): Point => {
-    const a = (2 * Math.PI) / n
-    const i = Math.floor(Math.acos(x / radius) / a)
-    const mid = (i + 0.5) * a
-    const z = (radius * Math.cos(a / 2) - x * Math.cos(mid)) / Math.sin(mid)
-    return [x, 0, s * z]
-  }
-  for (let j = 0; j < tones.length; j++) {
-    const left = breaks[j] + 0.0039,
-      right = breaks[j + 1] - 0.0039
-    const arc = [left, right]
-    for (let i = 1; i < n / 2; i++) {
-      const x = radius * Math.cos((i * 2 * Math.PI) / n)
-      if (left < x && x < right) arc.push(x)
+// Clip the rim polygon at a plank boundary. The planks share the table's
+// silhouette and have real edges, with one solid colour on each top.
+function trim(points: Point[], edge: number, side: 1 | -1) {
+  const result: Point[] = []
+  for (const [i, a] of points.entries()) {
+    const b = points[(i + 1) % points.length]
+    const inside = (a[0] - edge) * side >= 0
+    if (inside) result.push(a)
+    if (inside !== (b[0] - edge) * side >= 0) {
+      const t = (edge - a[0]) / (b[0] - a[0])
+      result.push([edge, a[1], a[2] + t * (b[2] - a[2])])
     }
-    arc.sort((a, b) => a - b)
-    table.face(tones[j], ...arc.map((x) => edge(x, 1)), ...arc.reverse().map((x) => edge(x, -1)))
   }
+  return result
+}
+
+function tabletop() {
+  const table = new Solid()
+  const sides = 14
+  table.cylinder(0x261e19, -0.183, 2.476, 2.384, 0.19, sides)
+  table.cylinder(0x41352b, -0.068, 2.514, 2.476, 0.056, sides)
+  table.cylinder(0x31231a, -0.036, 2.462, 2.514, 0.024, sides)
+  const rim = Array.from({ length: sides }, (_, i): Point => {
+    const angle = (i * 2 * Math.PI) / sides
+    return [2.462 * Math.sin(angle), -0.024, 2.462 * Math.cos(angle)]
+  })
+  const ends = [-2.5, -1.82, -1.14, -0.44, 0.31, 1.035, 1.786, 2.5]
+  const tones = [0x614f3b, 0x544737, 0x67543e, 0x584937, 0x634f3a, 0x544637, 0x65523c]
+  tones.forEach((tone, i) => {
+    const left = ends[i] + 0.009
+    const right = ends[i + 1] - 0.009
+    const base = trim(trim(rim, left, 1), right, -1)
+    const lip = base.map(([x, , z]): Point => [x, -0.009, z])
+    const top = base.map(([x, , z]): Point => {
+      const inset = x === left ? 0.012 : x === right ? -0.012 : 0
+      return [x + inset, 0, z * 0.996]
+    })
+    table.bridge(0x30241c, base, lip)
+    table.bridge(tone, lip, top)
+    table.face(tone, ...top)
+  })
   return table.geometry().rotateY(-0.19)
 }
 
@@ -47,13 +57,13 @@ function lamp() {
   shell.cylinder(0x293637, 0.175, 0.196, 0.249, 0.042, 16)
   shell.cylinder(0x253134, 0.107, 0.249, 0.444, 0.095, 16)
   shell.cylinder(0x1b2326, 0.037, 0.444, 0.473, 0.049, 16)
-  shell.cylinder(0x52504a, 0.012, 0.49, 0.49, 0.023, 16)
+  shell.cylinder(0x635748, 0.012, 0.49, 0.49, 0.023, 16)
   bulb.cylinder(0xf6bb6e, -0.006, 0.473, 0.468, 0.012, 16)
   bulb.cylinder(0xffd695, -0.014, 0.413, 0.371, 0.007, 16)
   bulb.cylinder(0xffdf9e, -0.036, 0.058, 0.072, 0.058, 11)
   bulb.cylinder(0xfff2ba, -0.089, 0.072, 0.112, 0.058, 11)
-  bulb.cylinder(0xfffad6, -0.141, 0.112, 0.099, 0.046, 11)
-  bulb.cylinder(0xffe9ac, -0.185, 0.099, 0.049, 0.042, 11)
+  bulb.cylinder(0xfff0bf, -0.141, 0.112, 0.099, 0.046, 11)
+  bulb.cylinder(0xffe2a2, -0.185, 0.099, 0.049, 0.042, 11)
   return { shell: shell.geometry(), bulb: bulb.geometry() }
 }
-export const model = { ...lamp(), table: wood() }
+export const model = { ...lamp(), table: tabletop() }

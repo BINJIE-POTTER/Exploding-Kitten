@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { DoubleSide, MathUtils, type Group, type Mesh } from 'three'
 import { Clutched, fanSize } from './Cards'
 import { eyeSocket, catModel } from './catModel'
@@ -67,11 +67,12 @@ export function Cat({
     teeth = useRef<Mesh>(null!),
     cards = useRef<Group>(null!)
   const mouse = useRef({ x: 0, y: 0 })
+  const size = useThree((state) => state.size)
   useEffect(() => {
     if (still) return
     const move = (e: PointerEvent) => {
-      mouse.current.x = MathUtils.clamp(((e.clientX - plan.cx) / innerWidth) * 2, -1, 1)
-      mouse.current.y = e.clientY / innerHeight - 0.44
+      mouse.current.x = MathUtils.clamp(((e.clientX - plan.cx) / size.width) * 2, -1, 1)
+      mouse.current.y = e.clientY / size.height - 0.44
     }
     const clear = () => {
       mouse.current = { x: 0, y: 0 }
@@ -87,7 +88,7 @@ export function Cat({
       window.removeEventListener('blur', clear)
       clear()
     }
-  }, [plan, still])
+  }, [plan, size, still])
   const tilt = plan.hero ? (plan.wide ? -0.164 : -0.271) : -0.401
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime

@@ -1,16 +1,20 @@
-import { Check, ChevronRight, Hourglass, QrCode, SlidersHorizontal, UserPlus } from 'lucide-react'
+import { Check, ChevronRight, Hourglass, QrCode, UserPlus } from 'lucide-react'
 import { other, type Seat } from '../shared/cards'
 import type { RoomView } from '../shared/protocol'
 import { DeckSummary } from './Settings'
-import { Action, Divider } from './ui'
+import { Action } from './ui'
 import { session } from './session'
+import { CardImage } from './art'
+import { imageSource } from './assets'
 
 function SeatName({ room, seat }: { room: RoomView; seat: Seat }) {
   const p = room.players[seat]
   return (
     <div className={'seat ' + (p?.ready ? 'ready' : '')}>
-      <span className="seat-icon">{p ? <img src="/mark.svg" alt="" /> : <UserPlus />}</span>
-      <span className="seat-label">{p?.name ?? '虚位以待'}</span>
+      <span className="seat-icon">
+        {p ? <img {...imageSource('/mark.svg')} alt="" /> : <CardImage className="vacant" id="back" />}
+      </span>
+      <span className="seat-label">{p?.name ?? '空位'}</span>
       <small>
         {p && seat === room.me ? '我 · ' : ''}
         {p
@@ -57,11 +61,11 @@ export function Lobby({
         {end ? (
           <div className={'result ' + (won ? 'won' : 'lost')}>
             <h1>{won ? '胜局' : '败局'}</h1>
-            <Divider>{result}</Divider>
+            <p className="subtitle">{result}</p>
           </div>
         ) : (
           <div className="lobby-title">
-            <Divider>房间码</Divider>
+            <p className="subtitle">房间码</p>
             <button className="room-code" onClick={invite} aria-label={'邀请朋友，房间码 ' + room.code}>
               <b>{room.code}</b>
               <QrCode size={20} />
@@ -70,7 +74,6 @@ export function Lobby({
         )}
         <section className="seats">
           <SeatName room={room} seat={room.me} />
-          <span className="versus">✦</span>
           <SeatName room={room} seat={other(room.me)} />
         </section>
         <button
@@ -79,7 +82,6 @@ export function Lobby({
           disabled={busy}
           aria-label={room.host === room.me ? '房间设置' : '本局牌组'}
         >
-          <SlidersHorizontal size={16} />
           <span>
             <DeckSummary config={room.config} />
           </span>
